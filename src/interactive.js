@@ -153,7 +153,24 @@ function selectMenu(title, items, renderItem, { onPreview = null } = {}) {
 
     render(true);
 
+    // A number that could still grow ("1" in a list of 16) waits this long
+    // for its second digit.
+    const DIGIT_WAIT_MS = 800;
+    let typed = "";
+    let timer = null;
+
+    function choose() {
+      cleanup();
+      render();
+      stdout.write("\n");
+      resolve(items[selected]);
+    }
+
     function onData(key) {
+      clearTimeout(timer);
+      const digits = typed;
+      typed = "";
+
       if (key === "\u0003") {
         // Ctrl+C
         cleanup();
@@ -182,20 +199,24 @@ function selectMenu(title, items, renderItem, { onPreview = null } = {}) {
         cleanup();
         stdout.write("\n");
         resolve(items[selected]);
-      } else {
-        // Direct number selection 1..9
-        const num = parseInt(key, 10);
-        if (!isNaN(num) && num >= 1 && num <= items.length) {
-          selected = num - 1;
-          cleanup();
-          render();
-          stdout.write("\n");
-          resolve(items[selected]);
-        }
+      } else if (/^\d+[\r\n]*$/.test(key)) {
+        // Direct number selection; digits that make no entry start over.
+        const valid = (n) => n >= 1 && n <= items.length;
+        const entered = /[\r\n]$/.test(key);
+        const now = key.trim();
+        const text = valid(Number(digits + now)) ? digits + now : now;
+        const num = Number(text);
+        if (!valid(num)) return;
+        selected = num - 1;
+        if (entered || num * 10 > items.length) return choose();
+        typed = text;
+        render();
+        timer = setTimeout(choose, DIGIT_WAIT_MS);
       }
     }
 
     function cleanup() {
+      clearTimeout(timer);
       if (onPreview) stopPreview();
       stdin.removeListener("data", onData);
       stdin.setRawMode(false);
@@ -480,4 +501,4 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
   };
 }
 
-module.exports = { promptInteractive, promptSettings, tokenizeCommand, isInstalled, hookTargetOf, playPreview, stopPreview, AI_TOOLS };
+module.exports = { promptInteractive, selectMenu, promptSettings, tokenizeCommand, isInstalled, hookTargetOf, playPreview, stopPreview, AI_TOOLS };

@@ -31,7 +31,7 @@ const { assert, generateLofiLoop, generateSynthwaveLoop, generateChiptuneLoop, g
       rain:         ["7b8c1fa69650", "273c139a3f7f", "bb17c8957987"],
       ocean:        ["c59e8b6ca39b", "6ff406d3611f", "1d548d21a985"],
       house: ["580588bd7cc9", "9fcf4962db34", "8c1c14c77c12"],
-      dubtechno: ["dd69286cd684", "a4dbdb849fb1", "7b430ef1a363"],
+      dubtechno: ["d8a3fa15391e", "f7f49851a13f", "c8a344fab22f"],
       shoegaze: ["d77e84822fe6", "6fa119bb0fc7", "1f112fea63e6"],
       gamelan: ["8cc831a81a58", "3f66f2f3e665", "119b09bf8dab"],
       musicbox: ["3864c62af34b", "3f1e503dd2be", "1838eac4b0fa"],
