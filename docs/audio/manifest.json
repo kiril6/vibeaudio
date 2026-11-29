@@ -110,26 +110,5 @@
     "tier3StartMs": 44880,
     "chimeStartMs": 67440,
     "totalMs": 69040
-  },
-  "fireplace": {
-    "tier1StartMs": 0,
-    "tier2StartMs": 20640,
-    "tier3StartMs": 41280,
-    "chimeStartMs": 62040,
-    "totalMs": 63640
-  },
-  "wind": {
-    "tier1StartMs": 0,
-    "tier2StartMs": 23640,
-    "tier3StartMs": 47280,
-    "chimeStartMs": 71040,
-    "totalMs": 72640
-  },
-  "stream": {
-    "tier1StartMs": 0,
-    "tier2StartMs": 23640,
-    "tier3StartMs": 47280,
-    "chimeStartMs": 71040,
-    "totalMs": 72640
   }
 }

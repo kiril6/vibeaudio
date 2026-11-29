@@ -9,13 +9,13 @@
 <meta property="og:description" content="Procedural focus music while your AI coding agent thinks. Zero MP3s, zero dependencies — every note synthesized in code, a different arrangement per project.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kiril6.github.io/vibeaudio/">
-<meta property="og:image" content="https://kiril6.github.io/vibeaudio/og.png?v=3">
+<meta property="og:image" content="https://kiril6.github.io/vibeaudio/og.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="VibeAudio — focus music while your AI codes. npm i -g vibeaudio.">
 <link rel="canonical" href="https://kiril6.github.io/vibeaudio/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://kiril6.github.io/vibeaudio/og.png?v=3">
+<meta name="twitter:image" content="https://kiril6.github.io/vibeaudio/og.png?v=4">
 <meta name="twitter:title" content="VibeAudio — focus music while your AI codes">
 <meta name="twitter:description" content="Procedural focus music while your AI coding agent thinks.">
 <script type="application/ld+json">
@@ -69,9 +69,6 @@
   --c-gamelan:#e6b866;
   --c-musicbox:#ffc2e2;
   --c-rainpiano:#9fb4ff;
-  --c-fireplace:#ff4d4d;
-  --c-wind:#b8c7d9;
-  --c-stream:#4de1ff;
 
   --display:"Audiowide", "Arial Narrow", sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", monospace;
@@ -504,7 +501,7 @@ footer a{ color:var(--ink-dim); }
       <p class="sub">Every note synthesized on the spot — no MP3s, no audio assets. Your project gets its own arrangement, tiers escalate as the agent digs in, and a chime tells you when it's your turn again.</p>
       <div class="hero-actions">
         <button class="btn btn-primary" id="hero-play" aria-pressed="false">▶ Hear it</button>
-        <a class="btn" href="#genres">Browse all 19 genres</a>
+        <a class="btn" href="#genres">Browse all 16 genres</a>
       </div>
       <div class="kbd-hint" aria-hidden="true">
         <span>Press <kbd>Space</kbd> to play/pause · <kbd>Esc</kbd> to stop</span>
@@ -591,7 +588,7 @@ footer a{ color:var(--ink-dim); }
 
 <section class="wrap" id="genres">
   <span class="eyebrow">listen</span>
-  <h2 style="font-size:30px;">Nineteen genres, all synthesized.</h2>
+  <h2 style="font-size:30px;">Sixteen genres, all synthesized.</h2>
   <p style="color:var(--ink-dim);max-width:56ch;margin-top:10px;">Click a genre to hear a full simulated turn — gentle intro, main groove, deep focus, then the success chime. Only one plays at a time.</p>
   <div class="genre-grid" id="genre-grid"></div>
   <div class="cta-band">
@@ -847,9 +844,6 @@ footer a{ color:var(--ink-dim); }
     { id:"drone", name:"Deep Drone", emoji:"🌫️", vibe:"Held tone & filtered noise" },
     { id:"rain", name:"Rain", emoji:"🌧️", vibe:"Band-passed rainfall & distant droplets" },
     { id:"ocean", name:"Ocean", emoji:"🌊", vibe:"Low surf on a slow rising swell" },
-    { id:"fireplace", name:"Fireplace", emoji:"🔥", vibe:"Warm bed, crackles & the odd pop" },
-    { id:"wind", name:"Wind", emoji:"🍃", vibe:"Drifting, gently gusting air" },
-    { id:"stream", name:"Stream", emoji:"💧", vibe:"Running water & small bubbles" }
   ];
 
   var CHIMES = [
@@ -1033,7 +1027,7 @@ footer a{ color:var(--ink-dim); }
 
   // ---- Genre grid ----
   var grid = document.getElementById("genre-grid");
-  var NO_MELODY = { drone:1, rain:1, ocean:1, fireplace:1, wind:1, stream:1 };
+  var NO_MELODY = { drone:1, rain:1, ocean:1 };
   var groupShown = false;
   GENRES.forEach(function(g){
     if (NO_MELODY[g.id] && !groupShown){

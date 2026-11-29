@@ -77,9 +77,6 @@ const GENRES = [
   { name: "🌫️ Deep Drone", desc: "Held tone & filtered noise — no melody at all", id: "drone" },
   { name: "🌧️ Rain", desc: "Soft rainfall & distant droplets — no melody at all", id: "rain" },
   { name: "🌊 Ocean", desc: "Slow surf rising and draining — no melody at all", id: "ocean" },
-  { name: "🔥 Fireplace", desc: "Warm crackling fire & the odd pop — no melody at all", id: "fireplace" },
-  { name: "🍃 Wind", desc: "Drifting gusts — no melody at all", id: "wind" },
-  { name: "💧 Stream", desc: "Running water & small bubbles — no melody at all", id: "stream" },
   { name: "🎲 Shuffle / Random", desc: "Picks a surprise vibe each time", id: "random" }
 ];
 

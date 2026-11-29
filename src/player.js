@@ -18,9 +18,6 @@ const { generateZenLoop } = require("./synth/zen");
 const { generateDroneLoop } = require("./synth/drone");
 const { generateRainLoop } = require("./synth/rain");
 const { generateOceanLoop } = require("./synth/ocean");
-const { generateFireplaceLoop } = require("./synth/fireplace");
-const { generateWindLoop } = require("./synth/wind");
-const { generateStreamLoop } = require("./synth/stream");
 const { generateHouseLoop, HOUSE_SECONDS } = require("./synth/house");
 const { generateDubTechnoLoop, DUBTECHNO_SECONDS } = require("./synth/dubtechno");
 const { generateShoegazeLoop } = require("./synth/shoegaze");
@@ -70,7 +67,7 @@ function synthFingerprint(dir = path.join(__dirname, "synth")) {
 }
 
 const CACHE_DIR = path.join(CACHE_ROOT, `v${pkg.version}-${synthFingerprint()}`);
-const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "fireplace", "wind", "stream", "house", "dubtechno", "shoegaze", "gamelan", "musicbox", "rainpiano"];
+const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox", "rainpiano"];
 
 /**
  * What `random` may land on. The non-melodic genres are deliberately excluded:
@@ -78,7 +75,7 @@ const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "ze
  * in the same series as the others. Rolling one by chance reads as broken
  * audio rather than as variety, so each stays opt-in by name (or by alias).
  */
-const NON_MELODIC_GENRES = ["drone", "rain", "ocean", "fireplace", "wind", "stream"];
+const NON_MELODIC_GENRES = ["drone", "rain", "ocean"];
 const SHUFFLE_GENRES = AVAILABLE_GENRES.filter((g) => !NON_MELODIC_GENRES.includes(g));
 
 // Next loop starts slightly before the current one ends, so the per-loop
@@ -293,12 +290,6 @@ const GENRE_ALIASES = {
   waves: "ocean",
   sea: "ocean",
   surf: "ocean",
-  fire: "fireplace",
-  hearth: "fireplace",
-  campfire: "fireplace",
-  breeze: "wind",
-  creek: "stream",
-  river: "stream",
   "deep-house": "house",
   dub: "dubtechno",
   "dub-techno": "dubtechno",
@@ -362,12 +353,6 @@ function generateLoop(genre, tier, seed, bar = 0) {
       return generateRainLoop(7.0, tier, seed, bar);
     case "ocean":
       return generateOceanLoop(8.0, tier, seed, bar);
-    case "fireplace":
-      return generateFireplaceLoop(7.0, tier, seed, bar);
-    case "wind":
-      return generateWindLoop(8.0, tier, seed, bar);
-    case "stream":
-      return generateStreamLoop(8.0, tier, seed, bar);
     case "house":
       return generateHouseLoop(HOUSE_SECONDS, tier, seed, bar);
     case "dubtechno":

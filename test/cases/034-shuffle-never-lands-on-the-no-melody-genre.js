@@ -6,7 +6,7 @@ const { assert, TEST_DIR } = require("../helpers");
   {
     const { resolveGenre: resolve, SHUFFLE_GENRES, AVAILABLE_GENRES: ALL } = require("../../src/player");
 
-    const NON_MELODIC = ["drone", "rain", "ocean", "fireplace", "wind", "stream"];
+    const NON_MELODIC = ["drone", "rain", "ocean"];
     for (const g of NON_MELODIC) assert.ok(!SHUFFLE_GENRES.includes(g), `${g} must be out of the shuffle pool`);
     assert.strictEqual(SHUFFLE_GENRES.length, ALL.length - NON_MELODIC.length, "shuffle must drop exactly the non-melodic genres");
 
