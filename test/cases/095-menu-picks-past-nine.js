@@ -37,6 +37,8 @@ const { assert } = require("../helpers");
     assert.strictEqual((await pick(["1", "\r"])).value, 1, "Enter confirms the highlighted entry");
     assert.strictEqual((await pick(["1", "9"])).value, 9, "19 is not an entry, so 9 starts over");
     assert.strictEqual((await pick(["1", "\u001b[B", "\r"])).value, 2, "an arrow drops the typed digit");
+    const entered = await pick(["1\r"]);
+    assert.ok(entered.value === 1 && entered.ms < 300, "digit and Enter in one chunk picks at once");
     assert.strictEqual((await pick(["1"], [1, 2, 3])).value, 1, "short menus are unchanged");
     console.log("   ✓ two digits reach 10-16; single digits still work.");
   }

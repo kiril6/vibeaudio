@@ -53,19 +53,23 @@ function generateDubTechnoLoop(durationSec = DUBTECHNO_SECONDS, tier = 2, seed =
   // away again, so what is left of their echo rings on across the seam.
   const stabs = track(PERIOD + durationSec + 0.01);
   const previous = rotate(makeRng(seed), VARIANTS, bar + VARIANTS.length - 1);
-  for (const [offset, chords] of [[0, previous.chords], [PERIOD, variant.chords]]) {
+  // A whole number of samples, so a stab lands on the same sample whether
+  // this render plays it as its own or as the carried one.
+  const cut = Math.round(PERIOD * SAMPLE_RATE);
+  for (const [offset, chords] of [[0, previous.chords], [cut / SAMPLE_RATE, variant.chords]]) {
     for (let half = 0; half < 4; half++) {
       const which = half % 2;
       for (const hit of hits) {
         const at = LEAD + half * 4 * BEAT + hit * BEAT / 2;
-        if (offset && at > durationSec - 0.3) continue;
+        // One rule for both passes, off the grid and not the render's length,
+        // or the carried bar rings with stabs the last loop never played.
+        if (at > PERIOD - 0.18) continue;
         invert(chords[which], Math.floor(rolls[which] * chords[which].length)).forEach((n, i) =>
           stabs.note(n, offset + at, 0.8, 0.07, { pan: 0.4 + 0.08 * i, partials: STAB_TONE, decay: 5, attack: 0.012 }));
       }
     }
   }
   stabs.echo(BEAT * echo[0], BEAT * echo[1], 0.45);
-  const cut = Math.round(PERIOD * SAMPLE_RATE);
   // No stab of this loop lands inside the overlap, so ramping its first
   // 120 ms ramps the carried tail only.
   for (let i = 0; i < m.length; i++) {

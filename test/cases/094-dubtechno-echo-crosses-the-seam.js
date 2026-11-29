@@ -19,7 +19,8 @@ const { assert } = require("../helpers");
     const overlap = LOOP_OVERLAP_MS / 1000;
     const start = Math.round((DUBTECHNO_SECONDS - overlap) * 44100);
     let heard = 0;
-    for (const seed of [1, 7, 42, 99]) {
+    // 24 seeds, so that every stab pattern is rendered.
+    for (let seed = 1; seed <= 24; seed++) {
       for (const bar of [0, 1, 2]) {
         const prev = left(generateDubTechnoLoop(DUBTECHNO_SECONDS, 1, seed, bar));
         const next = left(generateDubTechnoLoop(DUBTECHNO_SECONDS, 1, seed, bar + 1));

@@ -199,14 +199,16 @@ function selectMenu(title, items, renderItem, { onPreview = null } = {}) {
         cleanup();
         stdout.write("\n");
         resolve(items[selected]);
-      } else if (/^\d+$/.test(key)) {
+      } else if (/^\d+[\r\n]*$/.test(key)) {
         // Direct number selection; digits that make no entry start over.
         const valid = (n) => n >= 1 && n <= items.length;
-        const text = valid(Number(digits + key)) ? digits + key : key;
+        const entered = /[\r\n]$/.test(key);
+        const now = key.trim();
+        const text = valid(Number(digits + now)) ? digits + now : now;
         const num = Number(text);
         if (!valid(num)) return;
         selected = num - 1;
-        if (num * 10 > items.length) return choose();
+        if (entered || num * 10 > items.length) return choose();
         typed = text;
         render();
         timer = setTimeout(choose, DIGIT_WAIT_MS);
