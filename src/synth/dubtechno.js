@@ -3,7 +3,7 @@
  * D minor chord stabs falling away into a long echo, over a muted pulse.
  */
 
-const { pick, rotate, makeRng, ornamentRng } = require("./generator");
+const { SAMPLE_RATE, pick, rotate, makeRng, ornamentRng } = require("./generator");
 const { track, invert } = require("./kit");
 
 const VARIANTS = [
@@ -23,28 +23,56 @@ const BPM = 118;
 const BEAT = 60 / BPM;
 // Sixteen beats plus the loop overlap, as in house.
 const DUBTECHNO_SECONDS = 16 * BEAT + 0.12;
+// One loop starts this long after the last one did.
+const PERIOD = 16 * BEAT;
+
+/**
+ * What the previous loop's tail may add at `t`. The two loops overlap for
+ * 120 ms under their own 80 ms fades, so the carried copy comes up exactly as
+ * the old one goes down: together they stay at one level.
+ */
+const carry = (t) => {
+  if (t < 0.04) return 0;
+  if (t >= 0.12) return 1;
+  const out = Math.min(1, (0.12 - t) / 0.08);
+  return (1 - out) / Math.min(1, t / 0.08);
+};
 
 function generateDubTechnoLoop(durationSec = DUBTECHNO_SECONDS, tier = 2, seed = 0, bar = 0) {
   const variant = rotate(makeRng(seed), VARIANTS, bar);
   const orn = ornamentRng(seed);
   const hits = pick(orn, HITS);
   const echo = pick(orn, ECHOES);
-  const voicing = variant.chords.map((c) => Math.floor(orn() * c.length));
+  // Rolls, not indexes: the carried bar has chords of its own size.
+  const rolls = variant.chords.map(() => orn());
   const bass = pick(orn, BASS);
   const m = track(durationSec);
 
   // Stabs first, so the long echo takes them and not the pulse underneath.
-  for (let half = 0; half < 4; half++) {
-    const start = half * 4 * BEAT;
-    const which = half % 2;
-    for (const hit of hits) {
-      const at = LEAD + start + hit * BEAT / 2;
-      if (at > durationSec - 0.3) continue;
-      invert(variant.chords[which], voicing[which]).forEach((n, i) =>
-        m.note(n, at, 0.8, 0.07, { pan: 0.4 + 0.08 * i, partials: STAB_TONE, decay: 5, attack: 0.012 }));
+  // The previous bar's stabs are played ahead of this loop's start and cut
+  // away again, so what is left of their echo rings on across the seam.
+  const stabs = track(PERIOD + durationSec + 0.01);
+  const previous = rotate(makeRng(seed), VARIANTS, bar + VARIANTS.length - 1);
+  for (const [offset, chords] of [[0, previous.chords], [PERIOD, variant.chords]]) {
+    for (let half = 0; half < 4; half++) {
+      const which = half % 2;
+      for (const hit of hits) {
+        const at = LEAD + half * 4 * BEAT + hit * BEAT / 2;
+        if (offset && at > durationSec - 0.3) continue;
+        invert(chords[which], Math.floor(rolls[which] * chords[which].length)).forEach((n, i) =>
+          stabs.note(n, offset + at, 0.8, 0.07, { pan: 0.4 + 0.08 * i, partials: STAB_TONE, decay: 5, attack: 0.012 }));
+      }
     }
   }
-  m.echo(BEAT * echo[0], BEAT * echo[1], 0.45);
+  stabs.echo(BEAT * echo[0], BEAT * echo[1], 0.45);
+  const cut = Math.round(PERIOD * SAMPLE_RATE);
+  // No stab of this loop lands inside the overlap, so ramping its first
+  // 120 ms ramps the carried tail only.
+  for (let i = 0; i < m.length; i++) {
+    const g = carry(i / SAMPLE_RATE);
+    m.left[i] = stabs.left[cut + i] * g;
+    m.right[i] = stabs.right[cut + i] * g;
+  }
 
   for (let eighth = 0; tier >= 2 && eighth * BEAT / 2 < durationSec - 0.3; eighth++) {
     const at = LEAD + eighth * BEAT / 2;
