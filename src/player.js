@@ -23,7 +23,6 @@ const { generateDubTechnoLoop, DUBTECHNO_SECONDS } = require("./synth/dubtechno"
 const { generateShoegazeLoop } = require("./synth/shoegaze");
 const { generateGamelanLoop } = require("./synth/gamelan");
 const { generateMusicBoxLoop } = require("./synth/musicbox");
-const { generateRainPianoLoop } = require("./synth/rainpiano");
 const { generatePianoLoop } = require("./synth/piano");
 const { generateJazzLoop } = require("./synth/jazz");
 const { generateSuccessChime, generateFailureChime, generateAttentionChime, generateStuckChime, DEFAULT_CHIME_KEY, SUCCESS_CHIME_NOTES } = require("./synth/chime");
@@ -67,7 +66,7 @@ function synthFingerprint(dir = path.join(__dirname, "synth")) {
 }
 
 const CACHE_DIR = path.join(CACHE_ROOT, `v${pkg.version}-${synthFingerprint()}`);
-const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox", "rainpiano"];
+const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox"];
 
 /**
  * What `random` may land on. The non-melodic genres are deliberately excluded:
@@ -294,8 +293,6 @@ const GENRE_ALIASES = {
   dub: "dubtechno",
   "dub-techno": "dubtechno",
   "music-box": "musicbox",
-  "rain-and-piano": "rainpiano",
-  "rain-piano": "rainpiano",
   sparse: "piano",
   satie: "piano",
   keys: "piano",
@@ -363,8 +360,6 @@ function generateLoop(genre, tier, seed, bar = 0) {
       return generateGamelanLoop(8.0, tier, seed, bar);
     case "musicbox":
       return generateMusicBoxLoop(7.6, tier, seed, bar);
-    case "rainpiano":
-      return generateRainPianoLoop(7.6, tier, seed, bar);
     case "lofi":
     default:
       return generateLofiLoop(6.4, tier, seed, bar);
@@ -775,8 +770,7 @@ const GENRE_KEYS = {
   dubtechno: "D minor",
   shoegaze: "D major",
   gamelan: "D major",
-  musicbox: "C major",
-  rainpiano: "C major"
+  musicbox: "C major"
 };
 
 function chimeKeyFor(genre) {

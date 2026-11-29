@@ -17,8 +17,7 @@ const genreAliases = {
   ocean: ["waves", "sea", "surf"],
   house: ["deep-house"],
   dubtechno: ["dub", "dub-techno"],
-  musicbox: ["music-box"],
-  rainpiano: ["rain-and-piano", "rain-piano"]
+  musicbox: ["music-box"]
 };
 for (const [canonical, aliases] of Object.entries(genreAliases)) {
   for (const alias of aliases) {

@@ -103,12 +103,5 @@
     "tier3StartMs": 44880,
     "chimeStartMs": 67440,
     "totalMs": 69040
-  },
-  "rainpiano": {
-    "tier1StartMs": 0,
-    "tier2StartMs": 22440,
-    "tier3StartMs": 44880,
-    "chimeStartMs": 67440,
-    "totalMs": 69040
   }
 }

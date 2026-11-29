@@ -14,7 +14,7 @@
 
 **[Install](#-install)** · **[Agent hooks](#-agent-hooks-no-wrapper-needed)** · **[Genres](#-music-genres)** · **[Flags](#-options--flags)** · **[Troubleshooting](#-troubleshooting)** · **[Uninstall](#-uninstall)**
 
-> **🔊 [Listen to every genre →](https://kiril6.github.io/vibeaudio/)** — hear all 16 genres, the tier escalation, and the three chimes, rendered from the real synth.
+> **🔊 [Listen to every genre →](https://kiril6.github.io/vibeaudio/)** — hear all 15 genres, the tier escalation, and the three chimes, rendered from the real synth.
 
 > **In a hurry?** `npm i -g vibeaudio`, then `vibe --install-hooks`. Your next prompt has music.
 >
@@ -572,7 +572,7 @@ plus where the time went by project and, for windows up to two weeks, by day. "Y
 
 ### The chime is in the music's key
 
-The success chime is the tonic chord of whatever key your genre sits in — C major for lofi, 8bit, jazz, piano, musicbox and rainpiano, D minor for synthwave, electronic and dubtechno, D major for zen, shoegaze and gamelan, A minor for drone and house — so it lands as the resolution of the piece rather than a bell over it. `rain`, `ocean` and `random` have no single key to match and keep the original C major chime.
+The success chime is the tonic chord of whatever key your genre sits in — C major for lofi, 8bit, jazz, piano and musicbox, D minor for synthwave, electronic and dubtechno, D major for zen, shoegaze and gamelan, A minor for drone and house — so it lands as the resolution of the piece rather than a bell over it. `rain`, `ocean` and `random` have no single key to match and keep the original C major chime.
 
 ### Your own chime: `vibe --success-chime`
 
@@ -810,7 +810,7 @@ VIBE_VOLUME = "25"
 Restart the app afterwards — this one is read from the environment the server was launched with, so unlike the saved default it can't change under a running client.
 
 #### Exposed MCP Tools:
-* `vibe_play`: Start procedural focus music (`genre`: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `rainpiano`, `random`; `volume`: `5-100`; `project_dir`: the workspace's absolute path, optional).
+* `vibe_play`: Start procedural focus music (`genre`: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `random`; `volume`: `5-100`; `project_dir`: the workspace's absolute path, optional).
 * `vibe_stop`: Stop music and play the completion chime (`outcome`: `success` or `failure`).
 * `vibe_status`: Return current playback state and active tier, and which project the arrangement comes from.
 
@@ -822,7 +822,7 @@ Playback stops automatically if the desktop client disconnects, and caps out aft
 
 ## 🎨 Music Genres
 
-VibeAudio includes **16 procedural sound styles** synthesized entirely in code:
+VibeAudio includes **15 procedural sound styles** synthesized entirely in code:
 
 | Genre | Style | Vibe |
 | :--- | :--- | :--- |
@@ -841,7 +841,6 @@ VibeAudio includes **16 procedural sound styles** synthesized entirely in code:
 | `shoegaze` | 🌀 **Shoegaze Pads** | Slow detuned washes with a melody swelling in, no drums |
 | `gamelan` | 🔔 **Gamelan** | Interlocking bronze metallophones on a five-note scale |
 | `musicbox` | 🎠 **Music Box** | High, unhurried tines |
-| `rainpiano` | ☔ **Rain & Piano** | The sparse piano with rain behind it |
 | `random` | 🎲 **Shuffle Mode** | Picks a surprise genre for the run — **never `drone`, `rain` or `ocean`** |
 
 <details>
@@ -862,7 +861,6 @@ VibeAudio includes **16 procedural sound styles** synthesized entirely in code:
 | `house` | `deep-house` |
 | `dubtechno` | `dub`, `dub-techno` |
 | `musicbox` | `music-box` |
-| `rainpiano` | `rain-and-piano`, `rain-piano` |
 
 Matching is case-insensitive, so `BOSSA` works too.
 
@@ -891,7 +889,7 @@ vibe --genre jazz --volume 25
 Saved to `~/.vibeaudio/config.json` and read by all three ways of running VibeAudio — wrapper, agent hooks, MCP. It applies on your next prompt.
 
 ```bash
-vibe --genre jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, rainpiano, random
+vibe --genre jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, random
 vibe --volume 25           # or --whisper / --quiet / --loud
 vibe --chime-volume 70
 vibe --status              # what's saved, and what's overriding it
@@ -916,7 +914,7 @@ The full order, highest first: **a flag** → **an environment variable** → **
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
-| `-g, --genre <name>` | Music style: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `rainpiano`, `random`. With no command after it, saves your default | `lofi` |
+| `-g, --genre <name>` | Music style: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `random`. With no command after it, saves your default | `lofi` |
 | `-v, --volume <5-100>` | Set playback volume. With no command after it, saves your default | `40` |
 | `-cv, --chime-volume <5-100>` | Set independent completion chime volume | `volume × 1.1`, kept within 35–65 |
 | `--grace <ms>` | Silence window before music starts | `1500` |
@@ -963,7 +961,7 @@ The full order, highest first: **a flag** → **an environment variable** → **
 **Defaults live in `~/.vibeaudio/config.json` now** — `vibe --genre jazz` is the short way to set one. These override it for a single shell, which is what you want for one terminal that should sound different, or for a machine you don't want writing config at all:
 
 ```bash
-export VIBE_GENRE=jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, rainpiano, random
+export VIBE_GENRE=jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, random
 export VIBE_VOLUME=25           # Background music at 25%
 export VIBE_CHIME_VOLUME=70     # Crisp completion chime at 70%
 export VIBE_GRACE_MS=3000       # Wait 3s of thinking before any music

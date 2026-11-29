@@ -73,7 +73,6 @@ const GENRES = [
   { name: "🌀 Shoegaze Pads", desc: "Slow detuned washes, no drums", id: "shoegaze" },
   { name: "🔔 Gamelan", desc: "Interlocking bronze metallophones", id: "gamelan" },
   { name: "🎠 Music Box", desc: "High, unhurried tines", id: "musicbox" },
-  { name: "☔ Rain & Piano", desc: "Sparse piano with rain behind it", id: "rainpiano" },
   { name: "🌫️ Deep Drone", desc: "Held tone & filtered noise — no melody at all", id: "drone" },
   { name: "🌧️ Rain", desc: "Soft rainfall & distant droplets — no melody at all", id: "rain" },
   { name: "🌊 Ocean", desc: "Slow surf rising and draining — no melody at all", id: "ocean" },

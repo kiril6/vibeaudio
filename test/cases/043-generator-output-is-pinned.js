@@ -35,7 +35,6 @@ const { assert, generateLofiLoop, generateSynthwaveLoop, generateChiptuneLoop, g
       shoegaze: ["d77e84822fe6", "6fa119bb0fc7", "1f112fea63e6"],
       gamelan: ["8cc831a81a58", "3f66f2f3e665", "119b09bf8dab"],
       musicbox: ["3864c62af34b", "3f1e503dd2be", "1838eac4b0fa"],
-      rainpiano: ["9b9f5bcc030f", "5c874454bf9a", "9f37d270ab2a"]
     };
 
     const RENDERERS = {
@@ -54,7 +53,6 @@ const { assert, generateLofiLoop, generateSynthwaveLoop, generateChiptuneLoop, g
       shoegaze: (t) => require("../../src/synth/shoegaze").generateShoegazeLoop(8.0, t, 1),
       gamelan: (t) => require("../../src/synth/gamelan").generateGamelanLoop(8.0, t, 1),
       musicbox: (t) => require("../../src/synth/musicbox").generateMusicBoxLoop(7.6, t, 1),
-      rainpiano: (t) => require("../../src/synth/rainpiano").generateRainPianoLoop(7.6, t, 1)
     };
 
     // Every genre the player can produce must be pinned, or a new one slips
