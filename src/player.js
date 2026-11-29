@@ -18,6 +18,11 @@ const { generateZenLoop } = require("./synth/zen");
 const { generateDroneLoop } = require("./synth/drone");
 const { generateRainLoop } = require("./synth/rain");
 const { generateOceanLoop } = require("./synth/ocean");
+const { generateHouseLoop, HOUSE_SECONDS } = require("./synth/house");
+const { generateDubTechnoLoop, DUBTECHNO_SECONDS } = require("./synth/dubtechno");
+const { generateShoegazeLoop } = require("./synth/shoegaze");
+const { generateGamelanLoop } = require("./synth/gamelan");
+const { generateMusicBoxLoop } = require("./synth/musicbox");
 const { generatePianoLoop } = require("./synth/piano");
 const { generateJazzLoop } = require("./synth/jazz");
 const { generateSuccessChime, generateFailureChime, generateAttentionChime, generateStuckChime, DEFAULT_CHIME_KEY, SUCCESS_CHIME_NOTES } = require("./synth/chime");
@@ -61,7 +66,7 @@ function synthFingerprint(dir = path.join(__dirname, "synth")) {
 }
 
 const CACHE_DIR = path.join(CACHE_ROOT, `v${pkg.version}-${synthFingerprint()}`);
-const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean"];
+const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox"];
 
 /**
  * What `random` may land on. The non-melodic genres are deliberately excluded:
@@ -284,6 +289,10 @@ const GENRE_ALIASES = {
   waves: "ocean",
   sea: "ocean",
   surf: "ocean",
+  "deep-house": "house",
+  dub: "dubtechno",
+  "dub-techno": "dubtechno",
+  "music-box": "musicbox",
   sparse: "piano",
   satie: "piano",
   keys: "piano",
@@ -341,6 +350,16 @@ function generateLoop(genre, tier, seed, bar = 0) {
       return generateRainLoop(7.0, tier, seed, bar);
     case "ocean":
       return generateOceanLoop(8.0, tier, seed, bar);
+    case "house":
+      return generateHouseLoop(HOUSE_SECONDS, tier, seed, bar);
+    case "dubtechno":
+      return generateDubTechnoLoop(DUBTECHNO_SECONDS, tier, seed, bar);
+    case "shoegaze":
+      return generateShoegazeLoop(8.0, tier, seed, bar);
+    case "gamelan":
+      return generateGamelanLoop(8.0, tier, seed, bar);
+    case "musicbox":
+      return generateMusicBoxLoop(7.6, tier, seed, bar);
     case "lofi":
     default:
       return generateLofiLoop(6.4, tier, seed, bar);
@@ -746,7 +765,12 @@ const GENRE_KEYS = {
   synthwave: "D minor",
   electronic: "D minor",
   zen: "D major",
-  drone: "A minor"
+  drone: "A minor",
+  house: "A minor",
+  dubtechno: "D minor",
+  shoegaze: "D major",
+  gamelan: "D major",
+  musicbox: "C major"
 };
 
 function chimeKeyFor(genre) {

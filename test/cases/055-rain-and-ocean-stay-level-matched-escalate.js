@@ -1,9 +1,9 @@
 const { measure, assert, TEST_DIR } = require("../helpers");
 
 (async () => {
-  // [55] rain and ocean: noise-based, level-matched, tiered, seamless.
+  // [55] the noise genres: noise-based, level-matched, tiered, seamless.
   {
-    console.log("\n\x1b[1m[55] Rain and ocean stay level-matched, escalate and loop\x1b[0m");
+    console.log("\n\x1b[1m[55] Noise genres stay level-matched, escalate and loop\x1b[0m");
     const { generateRainLoop } = require("../../src/synth/rain");
     const { generateOceanLoop } = require("../../src/synth/ocean");
     const jazzRef = measure(require("../../src/synth/jazz").generateJazzLoop(6.26, 2, 42));
@@ -25,7 +25,7 @@ const { measure, assert, TEST_DIR } = require("../helpers");
       }
       assert.ok(!gen(dur, 2, 7).equals(gen(dur, 2, 42)), `${name}: the seed must change the arrangement`);
     }
-    console.log("   ✓ Rain and ocean: deterministic, three tiers, all bars near the other genres' level, seamless.");
+    console.log("   ✓ Noise genres: deterministic, three tiers, all bars near the other genres' level, seamless.");
   }
 
 

@@ -23,7 +23,7 @@ const { assert, TEST_DIR } = require("../helpers");
     for (const name of ["rain", "storm", "ocean", "surf"]) {
       assert.ok(["rain", "ocean"].includes(resolve(name)), `${name} must still be reachable on purpose`);
     }
-    console.log("   ✓ random stays musical; drone, rain and ocean remain reachable by name and alias.");
+    console.log("   ✓ random stays musical; the no-melody genres remain reachable by name and alias.");
   }
 
 
