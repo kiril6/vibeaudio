@@ -62,6 +62,21 @@ const { sandboxPathWith, assert, fs, TEST_DIR } = require("../helpers");
     assert.strictEqual(withWrapper.reactive, false, "reactive is meaningless without hooks");
     assert.strictEqual(wrapperRun.pending(), 1, "the wrapper branch must not ask the reactive question");
 
+    // Claude Code -> signals only: nothing else is asked.
+    const signalsRun = drive(["1", "3", "1"]);
+    const withSignals = await promptInteractive({ hooksInstalledFor: () => false });
+    assert.strictEqual(withSignals.installHooks, true, "signals only installs the hooks");
+    assert.strictEqual(withSignals.hookTarget, "claude");
+    assert.strictEqual(withSignals.music, false);
+    assert.strictEqual(withSignals.genre, undefined, "no genre is asked for music that will not play");
+    assert.strictEqual(withSignals.volume, undefined, "chimes do not follow the volume presets");
+    assert.strictEqual(signalsRun.pending(), 1, "only the tool and the delivery are asked");
+    assert.strictEqual(withHooks.music, true, "agent hooks turn music on");
+
+    // The same choice is offered once hooks are installed.
+    drive(["1", "3", "1"]);
+    assert.strictEqual((await promptInteractive({ hooksInstalledFor: () => true })).music, false);
+
     // With hooks installed, option 1 launches without asking anything else:
     // a genre and volume the hooks ignore must not be collected at all.
     const installedRun = drive(["1", "1", "1", "1", "1"]);

@@ -691,7 +691,7 @@ footer a{ color:var(--ink-dim); }
         </div>
       </details>
       <div class="feat"><h3>Say it out loud</h3><p><code>vibe --speak</code> adds a spoken line after the chime — "api: done." — when two or more sessions are going. System voice, fixed words, off by default.</p></div>
-      <div class="feat"><h3>Signals only</h3><p><code>vibe --music off</code> keeps the chimes, banners and events and drops the music. Your genre is waiting when you turn it back on.</p></div>
+      <div class="feat"><h3>Signals only</h3><p><code>vibe --music off</code> keeps the chimes, banners and events and drops the music. Your genre is waiting when you turn it back on. Or pick <em>Signals only</em> in the <code>vibe</code> menu.</p></div>
       <div class="feat"><h3>Mute for calls</h3><p><code>vibe --mute</code> — expires in an hour so you never forget it's on.</p></div>
       <div class="feat"><h3>Hears when it's stuck</h3><p>When 4 of an agent's last 8 tool calls fail, a soft heartbeat joins the music — the loop that goes nowhere, made audible. With music off it plays once on its own.</p></div>
       <div class="feat"><h3>Status line</h3><p><code>vibe --statusline</code> — one plain line for tmux or your prompt: <code>working ×2</code>, <code>waiting: api</code>. Empty when idle, about 40 ms, no <code>jq</code>.</p></div>
@@ -719,7 +719,7 @@ footer a{ color:var(--ink-dim); }
     <h3>Easy to control</h3>
     <div class="feat-grid">
       <div class="feat"><h3><code>/vibe</code> in Claude Code</h3><p>Installing the hooks adds a slash command — <code>/vibe mute 30</code>, <code>/vibe genre jazz</code> — so you never leave the session to change the music. Codex gets the same words as <code>$vibe</code>, Antigravity, Gemini CLI and Qwen Code as <code>/vibe</code>. The optional <a href="https://github.com/kiril6/vibeaudio#vibeaudio-instant-controls-and-a-pane-claude-code-mod" style="color:inherit"><code>/vibeaudio</code> mod</a> does it instantly, with a pane (mute, stop, genre with a preview, volume, speech, banners and announcements), a setup check (<code>/vibeaudio doctor</code>), per-project settings and an optional logo band above the prompt (<code>/vibeaudio band on</code>) with moving level bars, your week's totals and one-click mute, genre, volume and share card, an optional context and plan-limit readout (<code>/vibeaudio usage on</code>), and shows when you are muted.</p></div>
-      <div class="feat"><h3>A menu, if you'd rather not</h3><p>Run <code>vibe</code> with no command: pick your agent, genre and volume from a list, and press <code>p</code> to hear a genre before choosing it.</p></div>
+      <div class="feat"><h3>A menu, if you'd rather not</h3><p>Run <code>vibe</code> with no command: pick your agent, genre and volume from a list, and press <code>p</code> to hear a genre before choosing it. Want only the chimes and alerts? Pick <em>Signals only</em>.</p></div>
       <div class="feat"><h3>Reactive mode</h3><p>The music tracks the tool the agent is using, not just the clock: reading stays calm, editing builds, shell commands and sub-agents peak. <code>vibe --reactive --install-hooks</code></p></div>
       <div class="feat"><h3>Safe install</h3><p><code>--dry-run</code> previews the change; your other hooks are never touched.</p></div>
     </div>

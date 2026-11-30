@@ -1,7 +1,7 @@
 /** --install-hooks / --uninstall-hooks: target resolution, dry-run plan, reports. */
 
 const fs = require("fs");
-const { loadConfig, saveConfig, muteOnCalls } = require("./player");
+const { loadConfig, saveConfig, muteOnCalls, musicEnabled } = require("./player");
 const { pinnedSettingsFor } = require("./cli-settings");
 
 /**
@@ -78,7 +78,8 @@ function installHookTargets(ids, genre, volume, reactive, dryRun = false, typed 
   // they live. Saved here rather than inside installHooks(), which stays a
   // pure config edit that tests can point at a throwaway file - the same
   // reason the slash command and stopDaemon() are driven from this layer.
-  if (!dryRun) saveConfig({ genre, volume: Math.round(volume * 100) });
+  const music = typed.music ?? musicEnabled();
+  if (!dryRun) saveConfig({ genre, volume: Math.round(volume * 100), ...(typed.music !== undefined && { music: typed.music }) });
 
   for (const id of ids) {
     const result = hooks.installHooks(genre, volume, null, { reactive, id, dryRun });
@@ -90,16 +91,16 @@ function installHookTargets(ids, genre, volume, reactive, dryRun = false, typed 
       console.log(`\x1b[32m✔ ${name} hooks installed in ${file}\x1b[0m`);
       if (backup) console.log(`  Previous config backed up to ${backup}`);
     }
-    console.log(`  ${events.start.padEnd(19)}→ music starts (${genre} @ ${Math.round(volume * 100)}%)`);
-    console.log(`  ${events.stop.padEnd(19)}→ music stops + success chime`);
+    console.log(`  ${events.start.padEnd(19)}→ ${music ? `music starts (${genre} @ ${Math.round(volume * 100)}%)` : "signals only, no music"}`);
+    console.log(`  ${events.stop.padEnd(19)}→ ${music ? "music stops + " : ""}success chime`);
     if (result.reactive) { // off for a target with no pre-tool event
       console.log(`  ${events.tool.padEnd(19)}→ intensity follows the tool in use (reactive mode)`);
     }
-    if (events.wait) console.log(`  ${events.wait[0].padEnd(19)}→ music pauses + "your turn" chime`);
-    if (events.resume) console.log(`  ${events.resume[0].padEnd(19)}→ music resumes once you've answered`);
-    if (events.failure) console.log(`  ${events.failure.padEnd(19)}→ music stops + failure chime (API error)`);
-    if (events.end) console.log(`  ${events.end.padEnd(19)}→ music stops if that session started it`);
-    if (events.interrupt) console.log(`  ${events.interrupt.padEnd(19)}→ music stops silently when you interrupt`);
+    if (events.wait) console.log(`  ${events.wait[0].padEnd(19)}→ ${music ? "music pauses + " : ""}"your turn" chime`);
+    if (events.resume && music) console.log(`  ${events.resume[0].padEnd(19)}→ music resumes once you've answered`);
+    if (events.failure) console.log(`  ${events.failure.padEnd(19)}→ ${music ? "music stops + " : ""}failure chime (API error)`);
+    if (events.end && music) console.log(`  ${events.end.padEnd(19)}→ music stops if that session started it`);
+    if (events.interrupt && music) console.log(`  ${events.interrupt.padEnd(19)}→ music stops silently when you interrupt`);
 
     if (id === "claude") {
       const slash = hooks.installSlashCommand({ dryRun });

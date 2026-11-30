@@ -32,6 +32,20 @@ const { fs, path, os, assert, TEST_DIR } = require("../helpers");
 
       assert.strictEqual(applyMenuSelection({ cmd: ["grok"], installHooks: false, reactive: false }, 0.3), true, "just launching, or this session only, still starts it");
 
+      // Signals only (#89): the same hooks, music off saved, the genre untouched.
+      const { loadConfig } = require("../../src/player");
+      logs.length = 0;
+      assert.strictEqual(applyMenuSelection({ cmd: ["grok"], installHooks: true, hookTarget: "grok", reactive: false, music: false }, 0.3), false);
+      assert.strictEqual(loadConfig().music, false, "signals only saves music off");
+      assert.strictEqual(loadConfig().genre, "zen", "and leaves the saved genre");
+      assert.strictEqual(loadConfig().volume, 30, "and the saved volume");
+      assert.ok(logs.some((l) => /signals only, no music/.test(l)) && !logs.some((l) => /music starts|music plays|music stops \+ success/.test(l)), "and promises no music");
+      assert.ok(logs.some((l) => /hooked into/.test(l) && /\(signals only\)/.test(l) && /chimes play/.test(l) && /vibe --music on/.test(l)), "and says how to get it back");
+
+      // Picking hooks with a genre afterwards must not stay silent.
+      applyMenuSelection({ ...pick, music: true }, 0.3);
+      assert.strictEqual(loadConfig().music, true, "choosing hooks with a genre turns music back on");
+
       // --help says how to leave, in the order that strands no hook.
       const help = require("child_process").spawnSync(process.execPath, [path.join(TEST_DIR, "..", "bin", "vibeaudio.js"), "--help"], { encoding: "utf8" }).stdout;
       assert.ok(/UNINSTALL/.test(help) && help.indexOf("vibe --uninstall-hooks", help.indexOf("UNINSTALL")) < help.indexOf("npm rm -g vibeaudio"), "help lists the uninstall steps, hooks first");
