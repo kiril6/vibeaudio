@@ -307,6 +307,13 @@ function hookTargetOf(tool) {
   return tool.hookTarget;
 }
 
+// The same hooks with music off (#89). Saved, so it holds for every agent.
+const SIGNALS_ONLY = {
+  id: "signals",
+  name: "Signals only",
+  desc: "Hooks with no music: chimes and alerts, for every agent. Nothing starts"
+};
+
 const DELIVERY_FRESH = [
   {
     id: "hooks",
@@ -317,7 +324,8 @@ const DELIVERY_FRESH = [
     id: "wrapper",
     name: "This session only",
     desc: "Music plays while the process lives - fine for one-shot commands"
-  }
+  },
+  SIGNALS_ONLY
 ];
 
 // With hooks already installed, the wrapper plays nothing for an interactive
@@ -334,7 +342,8 @@ const DELIVERY_INSTALLED = [
     id: "hooks",
     name: "Reconfigure the hooks",
     desc: "Pick a new genre, volume or reactive setting. Nothing starts"
-  }
+  },
+  SIGNALS_ONLY
 ];
 
 const REACTIVE = [
@@ -462,16 +471,18 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
     return { cmd: finalCmd, installHooks: false, reactive: false };
   }
 
-  // 3. Select Music Genre
-  const selectedGenre = await selectMenu(
+  // 3. Select Music Genre - not for signals only, which plays none.
+  const signals = delivery === "signals";
+  const hooked = signals || delivery === "hooks";
+  const selectedGenre = signals ? null : await selectMenu(
     "Choose your sound vibe:  \x1b[0m\x1b[90m(press p to hear the highlighted one)\x1b[0m",
     GENRES,
     (item, num) => `${num}. ${item.name} \x1b[90m— ${item.desc}\x1b[0m`,
     { onPreview: (item) => playPreview(item.id) }
   );
 
-  // 4. Select Volume Preset
-  const selectedVolume = await selectMenu(
+  // 4. Select Volume Preset - not for signals only: chimes do not follow these presets.
+  const selectedVolume = signals ? null : await selectMenu(
     "Choose your volume level:",
     VOLUMES,
     (item, num) => `${num}. ${item.name} \x1b[90m— ${item.desc}\x1b[0m`
@@ -491,12 +502,14 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
 
   return {
     cmd: finalCmd,
-    genre: selectedGenre.id,
-    volume: selectedVolume.vol,
-    installHooks: delivery === "hooks",
+    genre: selectedGenre ? selectedGenre.id : undefined,
+    volume: selectedVolume ? selectedVolume.vol : undefined,
+    installHooks: hooked,
+    // Picking hooks with a genre turns music back on: a chosen genre that stays silent reads as broken.
+    music: hooked ? !signals : undefined,
     // The menu asked about one tool, so it installs for that one - auto-detect
     // belongs to the bare --install-hooks flag, where nothing was chosen.
-    hookTarget: delivery === "hooks" ? hookTarget : null,
+    hookTarget: hooked ? hookTarget : null,
     reactive
   };
 }

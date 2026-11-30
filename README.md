@@ -150,7 +150,7 @@ Want the music to follow what the agent is doing — calm while it reads, busies
 vibe --reactive --install-hooks
 ```
 
-Prefer a guided setup? Run `vibe` with nothing after it: a menu asks for your agent, genre and volume (press `p` to hear a genre first) and installs the hooks for you. The menu's last entry, **Alerts & extras**, flips the saved toggles (banners, spoken announcements, `vibe --announce`, music, quiet on calls, a one-hour mute) without a flag to remember. Installing hooks doesn't start the agent: open it whenever you like, and the music plays from your first prompt. ("Just launch it" and "This session only" do start it.)
+Prefer a guided setup? Run `vibe` with nothing after it: a menu asks for your agent, genre and volume (press `p` to hear a genre first) and installs the hooks for you. Pick **Signals only** instead of agent hooks to get the chimes and alerts with no music. The menu's last entry, **Alerts & extras**, flips the saved toggles (banners, spoken announcements, `vibe --announce`, music, quiet on calls, a one-hour mute) without a flag to remember. Installing hooks doesn't start the agent: open it whenever you like, and the music plays from your first prompt. ("Just launch it" and "This session only" do start it.)
 
 Now run your agent normally, with no prefix. Music starts when you submit a prompt and stops with a chime when the agent finishes. [Details below.](#-agent-hooks-no-wrapper-needed)
 
@@ -223,19 +223,20 @@ Installed tools sort to the top, and the list is a shortcut rather than a compat
 <details>
 <summary><b>Picking a hook-capable agent asks two more questions</b></summary>
 
-Pick **Claude Code** or **Codex** and it asks how the music should run — hooks or just this session — and the hooks branch then offers [reactive mode](#reactive-mode-opt-in) too:
+Pick an agent with hooks, such as **Claude Code** or **Codex**, and it asks how the music should run — hooks, just this session, or signals only — and the hooks branch then offers [reactive mode](#reactive-mode-opt-in) too:
 
 ```
 How should the music run?
-❯ 1. Agent hooks          — Music follows the agent's thinking. Set once, no wrapper needed
+❯ 1. Agent hooks          — Music follows the agent's thinking. Installs, then returns to your shell: nothing starts
   2. This session only    — Music plays while the process lives - fine for one-shot commands
+  3. Signals only         — Hooks with no music: chimes and alerts, for every agent. Nothing starts
 
 Should the music react to what the agent is doing?
 ❯ 1. Steady (recommended) — Intensity follows elapsed time, and stays ignorable
   2. Reactive             — Intensity follows the tool in use - noticeable, by design
 ```
 
-Choosing hooks installs them for the tool you picked, then launches it — the same thing `vibe --genre <g> --volume <n> --reactive --install-hooks` does, without memorising flags. Once they're installed the first question becomes **Just launch it** / **Reconfigure the hooks**, and launching skips the genre and volume prompts, since your saved default already answers those (`vibe --genre zen` changes it any time).
+Choosing hooks installs them for the tool you picked and starts nothing — the same thing `vibe --genre <g> --volume <n> --reactive --install-hooks` does, without memorising flags. **Signals only** installs the same hooks and saves [music off](#signals-only-vibe---music-off), with no further questions. Choosing agent hooks with a genre later turns music back on. Once hooks are installed the first question becomes **Just launch it** / **Reconfigure the hooks** / **Signals only**, and launching skips the genre and volume prompts, since your saved default already answers those (`vibe --genre zen` changes it any time).
 
 Adding an entry to the launcher is one line in [`src/interactive.js`](src/interactive.js).
 
@@ -543,11 +544,13 @@ vibe --music on       # music back, in the genre you had
 vibe --music off --here   # this project only
 ```
 
+Or run `vibe`, pick your agent, then **Signals only**: it installs the hooks and saves music off in one go.
+
 It's a setting of its own, saved to `config.json` like genre and volume, so your genre is still there when you turn music back on. Like the others, a flag beats `VIBE_MUSIC=off`, which beats `--here`, which beats the global value, and installed hooks pick it up on the next prompt.
 
 With music off, hooks still track every turn: the chimes, `--notify` banners, `--state`, `--events` and `--report` behave exactly as before, and no background player is started. The wrapper (`vibe npm test`) stays silent while it runs and chimes when a run that outlasted the grace window ends, so it becomes "tell me when it's done". MCP's `vibe_play` tells the model that music is off rather than claiming it started. `vibe --status` and `vibe --doctor` show the setting.
 
-Two things differ from music on. The stuck heartbeat is a layer on the music, so with music off it plays once on its own, the same two soft beats, when a session crosses into stuck (you also get the `stuck` event and, with `--notify`, the banner). And turning music off while something is playing doesn't cut it: `vibe --stop` does, or it ends with the current turn.
+Two things differ from music on. The stuck heartbeat is a layer on the music, so with music off it plays once on its own, the same two soft beats, when a session crosses into stuck (you also get the `stuck` event and, with `--notify`, the banner). And `--here` doesn't cut music already playing: `vibe --stop` does, or it ends with the current turn.
 
 ### Know where your time goes: `vibe --report`
 

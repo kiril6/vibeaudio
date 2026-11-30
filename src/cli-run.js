@@ -6,7 +6,7 @@ const path = require("path");
 const pkg = require("../package.json");
 const { spawn, spawnSync } = require("child_process");
 
-const { AudioPlayer, getAudioPath, clearCache, detectPlayer, bakedGain, resolveGenre, isKnownGenre, loadConfig, saveConfig, wavDurationMs, projectSeed, AVAILABLE_GENRES, muteOnCalls, onCall } = require("./player");
+const { AudioPlayer, getAudioPath, clearCache, detectPlayer, bakedGain, resolveGenre, isKnownGenre, loadConfig, saveConfig, wavDurationMs, projectSeed, AVAILABLE_GENRES, muteOnCalls, onCall, musicEnabled } = require("./player");
 
 const { promptInteractive } = require("./interactive");
 
@@ -146,7 +146,8 @@ function runHookAction(action, { music = true, genre, volume, chimeVolume, noChi
       return;
 
     case "install-hooks":
-      return installHookTargets(resolveTargets(tools), genre, volume, reactive, dryRun, typed);
+      // Music is the menu's to save: here it would ignore --here and turn music off everywhere.
+      return installHookTargets(resolveTargets(tools), genre, volume, reactive, dryRun, { ...typed, music: undefined });
 
     case "uninstall-hooks":
       return uninstallHookTargets();
@@ -350,13 +351,19 @@ function applyMenuSelection(selection, volume) {
   if (!selection.installHooks) return true;
   const hooks = require("./hooks");
   try {
-    installHookTargets([selection.hookTarget], selection.genre, volume, selection.reactive, false,
-      { genre: selection.genre, volume });
+    // No genre or volume asked (signals only): left untyped, so saved or pinned ones survive.
+    const typed = { music: selection.music };
+    if (selection.genre) typed.genre = selection.genre;
+    if (selection.volume !== undefined) typed.volume = selection.volume;
+    installHookTargets([selection.hookTarget], selection.genre || loadConfig().genre || "lofi", volume, selection.reactive, false, typed);
   } catch (err) {
     console.error(`\x1b[31m[vibeaudio] ${err.message}\x1b[0m`);
     process.exit(1);
   }
   const saved = loadConfig();
+  const music = musicEnabled();
+  // Music already playing follows the switch, like `vibe --music`.
+  if (selection.music !== undefined) hooks.applyLiveMusic(saved.genre, volume, { music: selection.music, follow: true });
   // Everything VibeAudio is hooked into on this machine, not just this run's
   // pick: with several agents, "which ones are set up?" is the question, and
   // which one to open first is the user's call.
@@ -364,8 +371,10 @@ function applyMenuSelection(selection, volume) {
   const names = hooked.map(([, t]) => t.name).join(", ");
   const cmds = hooked.map(([, t]) => t.cmd).join(", ");
   console.log(
-    `\n\x1b[32m✔ VibeAudio v${pkg.version} is hooked into: ${names} (${saved.genre} @ ${saved.volume}%).\x1b[0m ` +
-    `Nothing was started: open ${hooked.length > 1 ? "any of them" : "it"} whenever you like (\x1b[1m${cmds}\x1b[0m), and the music plays from your first prompt.\n` +
+    `\n\x1b[32m✔ VibeAudio v${pkg.version} is hooked into: ${names} (${music ? `${saved.genre} @ ${saved.volume}%` : "signals only"}).\x1b[0m ` +
+    `Nothing was started: open ${hooked.length > 1 ? "any of them" : "it"} whenever you like (\x1b[1m${cmds}\x1b[0m), and ${music ? "the music plays" : "the chimes play"} from your first prompt.\n` +
+    (music ? "" : "  \x1b[90mWant music later? vibe --music on\x1b[0m\n") +
+    (selection.music !== undefined && music !== selection.music ? `  \x1b[33mMusic is still ${music ? "on" : "off"} here: VIBE_MUSIC or a --here setting wins over this choice.\x1b[0m\n` : "") +
     `  \x1b[90mMore agents? Run vibe again for each, or vibe --install-hooks to set up every one it finds.\x1b[0m\n` +
     `  \x1b[90mStay current: run npm i -g ${pkg.name} now and then (hooks keep working); vibe --status tells you when a newer version is out.\x1b[0m\n` +
     `  \x1b[90mOptional: vibe --speak adds a spoken line naming the project after the chime (vibe --no-speak turns it off).\x1b[0m\n` +
