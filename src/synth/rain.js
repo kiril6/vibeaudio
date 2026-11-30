@@ -1,95 +1,93 @@
 /**
  * Rain Procedural Synth Engine
- * A band-passed noise bed with sparse droplet transients on top. No notes, no
- * rhythm, no melody - like `drone`, it is a floor of sound rather than music.
+ * Soft rain on a roof, heard from indoors: a faint warm bed, and on top of it
+ * the drops themselves, hundreds of short splashes and a few round drips in a
+ * small room. No notes, no rhythm, no melody.
  *
- * Tiers add density, not movement: a heavier bed and more drops falling into
- * the same piece, never a pulse.
+ * The first version was a loud band of white noise with a few beeps on it and
+ * was heard as white noise. The drops carry the sound now, not the bed.
+ *
+ * Tiers add drops and weight, never a pulse.
  */
 
-const {
-  SAMPLE_RATE,
-  sine,
-  makeRng,
-  rotate,
-  ornamentRng,
-  createWavBuffer
-} = require("./generator");
+const { SAMPLE_RATE, makeRng, rotate, ornamentRng } = require("./generator");
+const { biquad, pink, splash, finishAt } = require("./kit");
 
-// The seed picks how the rain sounds, not what it plays: where the band sits,
-// how many drops land, and how high they ring.
+// The seed picks the shelter, not a tune. `splashes` and `drips` are per second.
 const RAIN_VARIANTS = [
-  { hp: 800, lp: 5000, drops: 1.0, pitch: [2200, 4200], label: "steady" },
-  { hp: 500, lp: 3600, drops: 0.7, pitch: [1800, 3400], label: "roof" },
-  { hp: 1300, lp: 7000, drops: 1.3, pitch: [2800, 5200], label: "window" }
+  { hp: 120, lp: 1400, splashes: 260, drips: 9, pitch: [220, 720], label: "roof" },
+  { hp: 100, lp: 1100, splashes: 170, drips: 15, pitch: [180, 560], label: "eaves" },
+  { hp: 180, lp: 2000, splashes: 380, drips: 6, pitch: [300, 900], label: "downpour" }
 ];
 
-const DROP_POOL = 40;
-const DROPS_BY_TIER = { 1: 0.25, 2: 0.5, 3: 1.0 };
-// Band-passed noise is far hotter than the melodic genres, so this is made
-// down to their level (jazz: peak 0.64 / RMS 0.108) rather than up to it.
-const BED_GAIN = { 1: 0.27, 2: 0.33, 3: 0.44 };
-
-const onePole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / SAMPLE_RATE);
+const DENSITY = { 1: 0.45, 2: 0.7, 3: 1.0 };
+const BED = { 1: 0.055, 2: 0.07, 3: 0.09 };
+const LEVEL = { 1: 0.075, 2: 0.09, 3: 0.108 };
 
 function generateRainLoop(durationSec = 7.0, tier = 2, seed = 0, bar = 0) {
-  const orn = ornamentRng(seed);
-  const variant = rotate(orn, RAIN_VARIANTS, bar);
+  const variant = rotate(ornamentRng(seed), RAIN_VARIANTS, bar);
+  const length = Math.floor(SAMPLE_RATE * durationSec);
+  const out = [new Float64Array(length), new Float64Array(length)];
 
-  const totalSamples = Math.floor(SAMPLE_RATE * durationSec);
-  const left = new Float64Array(totalSamples);
-  const right = new Float64Array(totalSamples);
-
-  // 1. Bed: white noise through a high-pass and a low-pass. Drawn identically
-  //    at every tier, or the same seed would render a different bed as time
-  //    passes.
-  const noiseRng = makeRng(seed ^ 0x51ed270b);
-  const kLp = onePole(variant.lp);
-  const kHp = onePole(variant.hp);
-  let lpL = 0, lpR = 0, hpL = 0, hpR = 0;
-  const bedGain = BED_GAIN[tier] || BED_GAIN[2];
-
-  for (let i = 0; i < totalSamples; i++) {
-    lpL += kLp * (noiseRng() * 2 - 1 - lpL);
-    lpR += kLp * (noiseRng() * 2 - 1 - lpR);
-    hpL += kHp * (lpL - hpL);
-    hpR += kHp * (lpR - hpR);
-    left[i] += (lpL - hpL) * bedGain;
-    right[i] += (lpR - hpR) * bedGain;
+  // 1. Bed, drawn identically at every tier.
+  for (let c = 0; c < 2; c++) {
+    const src = pink(makeRng((seed ^ 0x51ed270b) + c));
+    const hp = biquad("hp", variant.hp);
+    const lp = biquad("lp", variant.lp);
+    const gain = BED[tier] || BED[2];
+    for (let i = 0; i < length; i++) out[c][i] = lp(hp(src())) * gain;
   }
 
-  // 2. Droplets. The whole pool is drawn up front, from a stream of its own,
-  //    and a tier only chooses how much of it to play - so tier 1 is tier 3's
-  //    drops with the rest left out, not a different shower.
-  const dropRng = ornamentRng(seed ^ 0x2545f491);
-  const pool = Array.from({ length: DROP_POOL }, () => ({
-    at: Math.floor(dropRng() * totalSamples),
-    hz: variant.pitch[0] + dropRng() * (variant.pitch[1] - variant.pitch[0]),
-    pan: dropRng(),
-    amp: 0.35 + 0.65 * dropRng() * dropRng()
+  // 2. Drops. The whole pool is drawn up front and a tier only chooses how much
+  //    of it to play, so tier 1 is tier 3's shower with drops left out. Each
+  //    splash has a noise seed of its own for the same reason.
+  const r = ornamentRng(seed ^ 0x2545f491);
+  const share = DENSITY[tier] || DENSITY[2];
+  const splashes = Array.from({ length: Math.round(variant.splashes * durationSec) }, () => ({
+    at: Math.floor(r() * length),
+    hz: 500 + 2200 * r() * r(),
+    decay: 0.0015 + 0.003 * r(),
+    amp: 0.01 + 0.08 * r() ** 4,
+    pan: r(),
+    noise: Math.floor(r() * 1e9),
+    keep: r()
   }));
-  const count = Math.min(DROP_POOL, Math.round(DROP_POOL * variant.drops * (DROPS_BY_TIER[tier] || 0.5)));
-  const dropLen = Math.floor(0.045 * SAMPLE_RATE);
-  for (const d of pool.slice(0, count)) {
-    for (let j = 0; j < dropLen && d.at + j < totalSamples; j++) {
+  for (const d of splashes) {
+    if (d.keep < share) splash(out, d.at, makeRng(d.noise), d.hz, 2.5, d.decay, d.amp, d.pan);
+  }
+
+  const drips = Array.from({ length: Math.round(variant.drips * durationSec) }, () => ({
+    at: Math.floor(r() * length),
+    hz: variant.pitch[0] + (variant.pitch[1] - variant.pitch[0]) * r(),
+    amp: 0.03 + 0.09 * r() * r(),
+    pan: r(),
+    noise: Math.floor(r() * 1e9),
+    keep: r()
+  }));
+  const dripLen = Math.floor(0.072 * SAMPLE_RATE);
+  for (const d of drips) {
+    if (d.keep >= share) continue;
+    for (let j = 0; j < dripLen && d.at + j < length; j++) {
       const t = j / SAMPLE_RATE;
-      const v = sine(d.hz * t) * Math.exp(-t / 0.009) * d.amp * 0.11;
-      left[d.at + j] += v * (1 - d.pan);
-      right[d.at + j] += v * d.pan;
+      const v = Math.sin(2 * Math.PI * d.hz * t) * Math.exp(-t / 0.012) * Math.min(1, j / 20) * (1 - j / dripLen) * d.amp;
+      out[0][d.at + j] += v * (1 - d.pan) * 2;
+      out[1][d.at + j] += v * d.pan * 2;
+    }
+    splash(out, d.at, makeRng(d.noise), d.hz * 4, 1.2, 0.002, d.amp * 0.6, d.pan);
+  }
+
+  // 3. A few short cross-fed echoes put the drops in a room.
+  for (const [ms, g] of [[23, 0.16], [41, 0.11], [67, 0.08], [97, 0.056]]) {
+    const delay = Math.floor((ms / 1000) * SAMPLE_RATE);
+    for (let i = length - 1; i >= delay; i--) {
+      const l = out[1][i - delay] * g;
+      const rr = out[0][i - delay] * g;
+      out[0][i] += l;
+      out[1][i] += rr;
     }
   }
 
-  // Both ends fade to silence, or the loop point clicks every repeat.
-  const fadeLen = Math.floor(0.12 * SAMPLE_RATE);
-  for (let i = 0; i < fadeLen; i++) {
-    const s = i / fadeLen;
-    left[i] *= s;
-    right[i] *= s;
-    left[totalSamples - 1 - i] *= s;
-    right[totalSamples - 1 - i] *= s;
-  }
-
-  return createWavBuffer({ left, right, sampleRate: SAMPLE_RATE });
+  return finishAt(out, LEVEL[tier] || LEVEL[2]);
 }
 
 module.exports = { generateRainLoop };

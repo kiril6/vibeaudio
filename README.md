@@ -206,7 +206,7 @@ Choose your sound vibe:
   5. 🎷 Midnight Jazz      — ii-V-I piano chords & walking upright bass
   6. 🎋 Zen Ambient        — Meditative singing bowls & floating celestial pads
   7. 🎹 Sparse Piano       — Single struck notes & long silences — Satie-ish
-  8. 🌫️ Deep Drone         — Held tone & filtered noise — no melody at all
+  8. 🌫️ Deep Drone         — Held chord of soft tones — no melody at all
   9. 🎲 Shuffle / Random   — Picks a surprise vibe each time
 
 Choose your volume level:
@@ -833,9 +833,9 @@ VibeAudio includes **15 procedural sound styles** synthesized entirely in code:
 | `jazz` | 🎷 **Midnight Jazz** | Classic ii-V-I jazz piano chords & walking upright bass |
 | `zen` | 🎋 **Zen Ambient** | Meditative Tibetan singing bowls & celestial drone (zero rhythm) |
 | `piano` | 🎹 **Sparse Piano** | Single struck notes and long silences — Satie-ish |
-| `drone` | 🌫️ **Deep Drone** | A held tone and filtered noise — **no melody at all** |
-| `rain` | 🌧️ **Rain** | Band-passed rainfall with sparse droplets — **no melody at all** |
-| `ocean` | 🌊 **Ocean** | Low surf on a slow swell that rises and drains — **no melody at all** |
+| `drone` | 🌫️ **Deep Drone** | A held chord of soft tones — **no melody at all** |
+| `rain` | 🌧️ **Rain** | Soft rain on a roof: drops and drips — **no melody at all** |
+| `ocean` | 🌊 **Ocean** | A slow wave that swells, foams and drains — **no melody at all** |
 | `house` | 🏠 **House** | Soft four-on-the-floor, offbeat bass and chord stabs |
 | `dubtechno` | 🔁 **Dub Techno** | Echoing minor chords over a muted pulse |
 | `shoegaze` | 🌀 **Shoegaze Pads** | Slow detuned washes with a melody swelling in, no drums |
@@ -866,11 +866,11 @@ Matching is case-insensitive, so `BOSSA` works too.
 
 </details>
 
-> **If any melody distracts you, use `drone`.** The melodic genres play something — notes, a progression, a bass line — and some people can't read while that happens. `drone` holds one tone (low enough to recede, high enough for laptop speakers to play) over a soft, steady noise bed and never moves: closer to a hum or a fan than to music. Tiers add weight rather than movement. If you want nature sounds instead, `rain` and `ocean` are synthesized the same way (seeded noise, no recorded files): rain adds more droplets as the turn runs longer, ocean adds a second swell and then foam.
+> **If any melody distracts you, use `drone`.** The melodic genres play something — notes, a progression, a bass line — and some people can't read while that happens. `drone` holds one chord (low enough to recede, high enough for laptop speakers to play) at a time with no noise in it, changing only where one loop joins the next: closer to a hum than to music. Tiers add weight rather than movement. If you want nature sounds instead, `rain` and `ocean` are synthesized too (no recorded files): rain adds more drops as the turn runs longer, ocean adds a second swell and more foam.
 >
 > **`piano` is the gentler version of that idea.** It still plays notes — two in eight seconds at tier 1 — but they're single struck tones with silence between them and nothing running underneath. Higher tiers fill the gaps rather than adding a groove. Try it before `drone` if you want *something* there.
 >
-> For the same reason **`random` never picks `drone`, `rain` or `ocean`**. Shuffle is for a surprise *mood*, and drone isn't one — landing on a fan noise when you asked for variety reads as broken audio, not as range. Ask for it by name (or `noise` / `focus`) when you want it.
+> For the same reason **`random` never picks `drone`, `rain` or `ocean`**. Shuffle is for a surprise *mood*, and drone isn't one — landing on a bare hum when you asked for variety reads as broken audio, not as range. Ask for it by name (or `noise` / `focus`) when you want it.
 
 ### Usage Examples:
 ```bash

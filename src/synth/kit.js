@@ -17,6 +17,72 @@ const invert = (chord, k) =>
 const soften = (v, knee) =>
   Math.abs(v) <= knee ? v : Math.sign(v) * (knee + 0.12 * Math.tanh((Math.abs(v) - knee) / 0.12));
 
+/** RBJ biquad, 12 dB/oct: a band really ends where it should. */
+function biquad(type, hz, q = 0.707) {
+  const w = (2 * Math.PI * hz) / SAMPLE_RATE;
+  const c = Math.cos(w);
+  const a = Math.sin(w) / (2 * q);
+  const [b0, b1, b2] = type === "lp" ? [(1 - c) / 2, 1 - c, (1 - c) / 2]
+    : type === "hp" ? [(1 + c) / 2, -1 - c, (1 + c) / 2]
+    : [a, 0, -a];
+  const a0 = 1 + a;
+  const a1 = -2 * c;
+  const a2 = 1 - a;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return (x) => {
+    const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    return y;
+  };
+}
+
+/** Pink noise from `rng` (Paul Kellet's filter): far less top end than white. */
+function pink(rng) {
+  let a = 0, b = 0, c = 0;
+  return () => {
+    const w = rng() * 2 - 1;
+    a = 0.99765 * a + w * 0.099046;
+    b = 0.963 * b + w * 0.2965164;
+    c = 0.57 * c + w * 1.0526913;
+    return (a + b + c + w * 0.1848) * 0.2;
+  };
+}
+
+/** A very short band-passed burst: one splash. `out` is [left, right]. */
+function splash(out, at, rng, hz, q, decay, amp, pan) {
+  const f = biquad("bp", hz, q);
+  const len = Math.floor(decay * 6 * SAMPLE_RATE);
+  const wave = new Float64Array(len);
+  let top = 1e-9;
+  for (let j = 0; j < len; j++) {
+    wave[j] = f(rng() * 2 - 1) * Math.exp(-j / (decay * SAMPLE_RATE)) * Math.min(1, j / 12) * (1 - j / len);
+    top = Math.max(top, Math.abs(wave[j]));
+  }
+  for (let j = 0; j < len && at + j < out[0].length; j++) {
+    const v = (wave[j] / top) * amp;
+    out[0][at + j] += v * (1 - pan) * 2;
+    out[1][at + j] += v * pan * 2;
+  }
+}
+
+/**
+ * The end of a noise genre: bring the mix to `rms`, fade both ends so the loop
+ * point cannot click, and encode.
+ */
+function finishAt(out, rms) {
+  const length = out[0].length;
+  let sum = 0;
+  for (const ch of out) for (let i = 0; i < length; i++) sum += ch[i] * ch[i];
+  const g = rms / Math.sqrt(sum / (2 * length) || 1);
+  const fade = Math.floor(0.12 * SAMPLE_RATE);
+  for (const ch of out) {
+    for (let i = 0; i < length; i++) {
+      ch[i] = soften(ch[i] * g * Math.min(1, i / fade, (length - 1 - i) / fade), 0.555);
+    }
+  }
+  return createWavBuffer({ left: out[0], right: out[1], sampleRate: SAMPLE_RATE });
+}
+
 function track(seconds) {
   const length = Math.floor(SAMPLE_RATE * seconds);
   const left = new Float64Array(length);
@@ -70,4 +136,4 @@ function track(seconds) {
   };
 }
 
-module.exports = { track, invert, soften };
+module.exports = { track, invert, soften, biquad, pink, splash, finishAt };
