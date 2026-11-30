@@ -9,7 +9,7 @@ const { execFileSync } = require("child_process");
 const { AudioPlayer, onCall } = require("./player");
 
 const { STATE_DIR, PID_FILE, INTENSITY_FILE, SESSIONS_DIR, EVENTS_FILE, ANON_SESSION, CLI_ENTRY, readIntensity, parsePayload, payloadSession, payloadProject, MAX_DAEMON_MS, DAEMON_CEILING_MS, projectName } = require("./hook-core");
-const { TARGETS } = require("./hook-targets");
+const { TARGETS, target } = require("./hook-targets");
 
 
 function settingsPath() {
@@ -124,6 +124,14 @@ function fileSize(file) {
   }
 }
 
+// Copilot CLI names no transcript in its prompt payload. Its session folder
+// exists by then; events.jsonl may not yet, which reads as offset 0.
+function copilotLog(id) {
+  if (!/^[\w-]+$/.test(String(id || ""))) return ""; // It becomes a path.
+  const dir = path.join(target("copilot").configDir(), "session-state", String(id));
+  return fs.existsSync(dir) ? path.join(dir, "events.jsonl") : "";
+}
+
 /**
  * A turn starts at a prompt. The transcript offset is taken here, not when a
  * daemon spawns, because a resume respawns the daemon mid-turn - and an
@@ -131,7 +139,7 @@ function fileSize(file) {
  */
 function newTurn(raw) {
   const payload = parsePayload(raw);
-  const transcript = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
+  const transcript = typeof payload.transcript_path === "string" ? payload.transcript_path : copilotLog(payloadSession(payload));
   const offset = transcript ? fileSize(transcript) : 0;
   return {
     session: String(payloadSession(payload) || ""),
@@ -429,14 +437,33 @@ function isInterruptEntry(line) {
   }
 }
 
+// Copilot CLI and Codex fire no Stop when a turn dies (quota, auth, API error);
+// only their session logs say so. Copilot writes `session.error` (one without a
+// status is mostly a side error the turn survives, such as a model fallback),
+// Codex a `task_complete` carrying an error. Copilot writes its log late, so an
+// earlier turn's entry can land past this turn's offset: `since` drops it.
+// Copilot's `abort` is left out: some are followed by the turn going on.
+function isDeadTurnEntry(line, since = 0) {
+  if (!line.includes('"session.error"') && !line.includes('"task_complete"')) return false;
+  try {
+    const { type, data, payload, timestamp } = JSON.parse(line);
+    if (Date.parse(timestamp) < since) return false;
+    if (type === "event_msg") return Boolean(payload && payload.type === "task_complete" && payload.error);
+    if (type !== "session.error" || !data) return false;
+    return data.statusCode >= 400 || data.errorType === "quota" || data.errorType === "authentication";
+  } catch (e) {
+    return false;
+  }
+}
+
 /**
  * Interrupting Claude Code (Esc in the terminal, stop in the desktop app or an
  * IDE) fires no hook at all - not Stop, not StopFailure, and mid-tool only a
  * plain PostToolUse. What it always does is append an interrupt entry to the
  * transcript. Returns a poll that reads only what was appended since `offset`
- * and reports whether one arrived.
+ * and reports what ended the turn: "interrupt", "failure" or false.
  */
-function interruptWatcher(transcript, offset) {
+function interruptWatcher(transcript, offset, since) {
   const { StringDecoder } = require("string_decoder");
   const decoder = new StringDecoder("utf8"); // A read can split a multibyte character.
   let pos = offset;
@@ -456,7 +483,8 @@ function interruptWatcher(transcript, offset) {
       pos = size;
       const lines = (partial + decoder.write(buf)).split("\n");
       partial = lines.pop(); // Not a whole line yet.
-      return lines.some(isInterruptEntry);
+      if (lines.some(isInterruptEntry)) return "interrupt";
+      return lines.some((l) => isDeadTurnEntry(l, since)) && "failure";
     } catch (e) {
       return false; // Unreadable transcript: the MAX_DAEMON_MS ceiling still applies.
     }
@@ -476,8 +504,8 @@ const PREDECESSOR_WAIT_MS = 1500, PREDECESSOR_TAIL_MS = 400;
 function runDaemon(genre, volume, { reactive = false, volumeSource = null } = {}) {
   const watchers = new Map(); // session id -> its transcript poll
 
-  // Drops sessions whose transcript shows an interrupt (Esc fires no hook, so
-  // this is the only way to learn of one) and says whether any is still working.
+  // Drops sessions whose transcript shows an interrupt or a dead Copilot turn
+  // (neither fires a hook) and says whether any is still working.
   const sweep = () => {
     const sessions = listSessions();
     for (const id of watchers.keys()) if (!sessions.some((s) => s.id === id)) watchers.delete(id);
@@ -485,14 +513,28 @@ function runDaemon(genre, volume, { reactive = false, volumeSource = null } = {}
       if (!s.transcript) continue;
       // Built from the offset taken at the prompt, so a daemon respawned mid-turn
       // still sees an interrupt that came before it.
-      if (!watchers.has(s.id)) watchers.set(s.id, interruptWatcher(s.transcript, s.offset));
-      if (watchers.get(s.id)()) {
+      if (!watchers.has(s.id)) watchers.set(s.id, interruptWatcher(s.transcript, s.offset, s.started));
+      const ended = watchers.get(s.id)();
+      // A dead turn ends the way a stop hook would: failure chime, banner,
+      // history. That hook removes the session and stops this daemon.
+      if (ended === "failure") reportFailure(s);
+      else if (ended) {
         fs.rmSync(sessionFile(s.id), { force: true });
         watchers.delete(s.id);
         emitEvent("interrupted", s.id, s.project);
       }
     }
     return working(listSessions()).length > 0;
+  };
+
+  const reportFailure = (s) => {
+    const args = [CLI_ENTRY, "--hook-stop", "--genre", genre];
+    if (!volumeSource) args.push("--volume", String(Math.round(volume * 100))); // Pinned: keep it.
+    const child = spawn(process.execPath, args, { detached: true, stdio: ["pipe", "ignore", "ignore"] });
+    child.on("error", () => {}); // The MAX_DAEMON_MS ceiling still applies.
+    child.stdin.on("error", () => {});
+    child.stdin.end(JSON.stringify({ session_id: s.id, cwd: s.project, hook_event_name: "StopFailure" }));
+    child.unref();
   };
 
   // Silent, like Ctrl+C in the wrapper: an interrupt is never reported as done.
@@ -617,4 +659,4 @@ function hookStart(genre, volume, { reactive = false, turn = null, follow = fals
 }
 
 
-module.exports = { settingsPath, readPid, daemonArgv, isOurDaemon, daemonPlaying, stopDaemon, fileSize, newTurn, BLOCK_LOOKBACK_MS, blockedJustBefore, sessionId, sessionFile, readSession, writeSession, listSessions, working, STUCK_WINDOW, STUCK_FAILURES, isStuck, STATE_RANK, sessionState, agentState, formatStatusline, explainMusic, EVENTS_MAX_BYTES, emitEvent, followEvents, recentEvents, INTERRUPT_MARK, BLOCKED_MARK, isInterruptEntry, interruptWatcher, INTERRUPT_POLL_MS, runDaemon, daemonRunning, spawnDaemon, hookStart };
+module.exports = { settingsPath, readPid, daemonArgv, isOurDaemon, daemonPlaying, stopDaemon, fileSize, newTurn, BLOCK_LOOKBACK_MS, blockedJustBefore, sessionId, sessionFile, readSession, writeSession, listSessions, working, STUCK_WINDOW, STUCK_FAILURES, isStuck, STATE_RANK, sessionState, agentState, formatStatusline, explainMusic, EVENTS_MAX_BYTES, emitEvent, followEvents, recentEvents, INTERRUPT_MARK, BLOCKED_MARK, isInterruptEntry, isDeadTurnEntry, interruptWatcher, INTERRUPT_POLL_MS, runDaemon, daemonRunning, spawnDaemon, hookStart };
