@@ -242,6 +242,15 @@ function modInstalled(file = path.join(claudeConfigDir(), "plugins", "installed_
   try { return fs.readFileSync(file, "utf8").includes("vibeaudio-mod"); } catch { return false; }
 }
 
+// The oldest installed copy (one per scope), or null: what `claude plugin update` has to move.
+function modVersion(file = path.join(claudeConfigDir(), "plugins", "installed_plugins.json")) {
+  try {
+    const plugins = JSON.parse(fs.readFileSync(file, "utf8")).plugins;
+    const found = Object.keys(plugins).filter((k) => k.startsWith("vibeaudio-mod@")).flatMap((k) => plugins[k]).map((e) => e.version);
+    return found.filter((v) => typeof v === "string").sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0] || null;
+  } catch { return null; }
+}
+
 const CONTROL_DESCRIPTION = "Control VibeAudio - status, mute, unmute, stop, or change genre or volume";
 
 function slashCommandText() {
@@ -450,4 +459,4 @@ function uninstallHooks(file = null, { id = "claude" } = {}) {
 }
 
 
-module.exports = { shellQuote, hookCommand, VIBE_HOOK_FLAG, isVibeHook, setHook, hooksKey, hooksOf, hookEntries, readVibeEntryCount, userHooksInstalled, loadSettings, ephemeralInstallReason, installHooks, SLASH_MARK, slashCommandFile, modInstalled, CONTROL_DESCRIPTION, slashCommandText, SKILL_MARK, CODEX_SKILL_POLICY, TOML_MARK, tomlCommandText, AGENT_SKILLS, agentSkillText, ourSkill, installAgentSkill, uninstallAgentSkill, controlCommands, installSlashCommand, uninstallSlashCommand, uninstallHooks };
+module.exports = { modVersion, shellQuote, hookCommand, VIBE_HOOK_FLAG, isVibeHook, setHook, hooksKey, hooksOf, hookEntries, readVibeEntryCount, userHooksInstalled, loadSettings, ephemeralInstallReason, installHooks, SLASH_MARK, slashCommandFile, modInstalled, CONTROL_DESCRIPTION, slashCommandText, SKILL_MARK, CODEX_SKILL_POLICY, TOML_MARK, tomlCommandText, AGENT_SKILLS, agentSkillText, ourSkill, installAgentSkill, uninstallAgentSkill, controlCommands, installSlashCommand, uninstallSlashCommand, uninstallHooks };

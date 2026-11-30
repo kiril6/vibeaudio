@@ -36,6 +36,21 @@ const { assert, fs, path, os, TEST_DIR } = require("../helpers");
     assert.ok(updateNotice(opts), "a stale record still answers from what it knows");
     assert.strictEqual(refreshed, 2, "…and starts the next check");
 
+    // --versions, for the mod's pane: one latest covers CLI and mod.
+    const { versionReport } = require("../../src/cli-status");
+    const old = versionReport({ latest: "0.8.0", cli: "0.7.0", mod: "0.6.0" });
+    assert.ok(old.cliOutdated && old.modOutdated);
+    const modOnly = versionReport({ latest: null, cli: "0.7.0", mod: "0.6.0" });
+    assert.ok(!modOnly.cliOutdated && modOnly.modOutdated, "a mod behind the CLI shows with the registry check off");
+    assert.ok(!versionReport({ latest: "0.7.0", cli: "0.7.0", mod: null }).modOutdated, "no mod installed: nothing to update");
+    const { modVersion } = require("../../src/hooks");
+    const installed = path.join(dir, "installed_plugins.json");
+    fs.writeFileSync(installed, JSON.stringify({ plugins: { "vibeaudio-mod@vibeaudio": [{ version: "0.10.0" }, { version: "0.9.0" }], "other@x": [{ version: "0.0.1" }] } }));
+    assert.strictEqual(modVersion(installed), "0.9.0", "the oldest copy, compared as numbers");
+    assert.strictEqual(modVersion(path.join(dir, "missing.json")), null);
+    const out = require("child_process").spawnSync(process.execPath, [path.join(TEST_DIR, "..", "bin", "vibeaudio.js"), "--versions"], { encoding: "utf8", env: { ...process.env, VIBE_NO_UPDATE_CHECK: "1" } });
+    assert.strictEqual(JSON.parse(out.stdout).cli, require("../../package.json").version);
+
     fs.rmSync(dir, { recursive: true, force: true });
     console.log("   ✓ Reads the saved answer, rechecks once a day, silent when current, disabled, in CI or under npx.");
   }

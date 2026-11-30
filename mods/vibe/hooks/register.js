@@ -41,6 +41,9 @@ let scopeHere = false
 // `vibe --doctor`'s lines, drawn in a pane of their own.
 let doctor = []
 const DOCTOR = 'vibeaudio-doctor'
+// `vibe --versions`, read when the pane opens; the Update panel draws only when something is behind.
+let versions = null
+let updating = false
 
 // The site's design tokens (docs/index.html :root), in three strengths: the
 // site's own neon for a dark theme, a deeper set for a light one, and a middle
@@ -334,6 +337,50 @@ async function setStrip($, on) {
   return say($, on ? 'Band on' : 'Band off')
 }
 
+// A CLI too old to know --versions is itself the thing to update.
+async function readVersions($) {
+  const r = await vibe($, ['--versions'], 5000)
+  let next = null
+  try {
+    next = r.ok ? JSON.parse(r.out) : /--versions/.test(r.message) ? { cliOutdated: true } : null
+  } catch (err) {
+    next = null
+  }
+  versions = next
+  $.ui.invalidate('ui.render')
+}
+
+// The two update buttons: fixed argument lists, run only on a press.
+async function update($, commands, stillOld, doneText) {
+  if (updating) return {}
+  updating = true
+  try {
+    await say($, 'Updating...')
+    for (const argv of commands) {
+      let failed = ''
+      try {
+        const r = await $.process.run(argv, { timeoutMs: 120000 })
+        if (r.exitCode !== 0) failed = firstLine(r.stderr) || firstLine(r.stdout) || 'exit ' + r.exitCode
+      } catch (err) {
+        failed = firstLine(err.message) || 'could not run ' + argv[0]
+      }
+      if (failed) return say($, 'Update failed (' + failed + '). Run: ' + commands.map((c) => c.join(' ')).join(' && '))
+    }
+    await readVersions($)
+    return say($, versions && versions[stillOld] ? 'Still old. Run: ' + commands.map((c) => c.join(' ')).join(' && ') : doneText)
+  } finally {
+    updating = false
+  }
+}
+
+function updateCli($) {
+  return update($, [['npm', 'i', '-g', 'vibeaudio']], 'cliOutdated', 'vibe updated')
+}
+
+function updateMod($) {
+  return update($, [['claude', 'plugin', 'marketplace', 'update', 'vibeaudio'], ['claude', 'plugin', 'update', 'vibeaudio-mod@vibeaudio']], 'modOutdated', 'Mod updated - run /reload-plugins, or restart Claude Code')
+}
+
 // vibe --doctor exits 1 when it finds a problem, and its report is still the
 // answer, so the output is used whatever the exit code was.
 let doctorBusy = false
@@ -388,6 +435,7 @@ async function runLine($, line) {
       if (!(await draws($))) return say($, summary())
       await refresh($)
       await $.ui.open({ id: PANE, title: 'VibeAudio', focus: true, closeOnEscape: true })
+      await readVersions($)
       return {}
     case 'status':
       await refresh($)
@@ -573,6 +621,14 @@ export function register(on) {
               : Text({ ...(pill.color ? { color: pill.color } : { dimColor: true }), bold: true, children: [pill.text.trim()] }),
           ],
         }),
+        ...(versions && (versions.cliOutdated || versions.modOutdated) ? [panel(Box, Text, 'UPDATE', INK.amber, [
+          ...(versions.cliOutdated ? [Text({ children: ['vibe ' + (versions.cli ? versions.cli + ' is behind ' + versions.latest : 'is out of date')] })] : []),
+          ...(versions.modOutdated ? [Text({ children: ['this mod ' + versions.mod + ' is behind'] })] : []),
+          row([
+            ...(versions.cliOutdated ? [Button({ key: 'update-cli', label: 'Update vibe (v)', hotkey: 'v', onPress: async () => { await updateCli($) } })] : []),
+            ...(versions.modOutdated ? [Button({ key: 'update-mod', label: 'Update mod (r)', hotkey: 'r', onPress: async () => { await updateMod($) } })] : []),
+          ]),
+        ])] : []),
         panel(Box, Text, 'NOW PLAYING', accent, [
           Box({
             flexDirection: 'row',
@@ -713,16 +769,17 @@ export function register(on) {
             logo,
             Box({
               flexDirection: 'column',
-              rowGap: 0,
+              // The Desktop app draws buttons taller than a text line, so its rows need air; a terminal has none to spare.
+              rowGap: e.surface === 'terminal' ? 0 : 1,
               children: [
                 Box({ flexDirection: 'row', columnGap: 2, flexWrap: 'wrap', children: [
                   Box({ flexDirection: 'row', children: [Text({ bold: true, children: ['VIBE'] }), Text({ color: INK.pink, bold: true, children: ['AUDIO'] })] }),
                   head,
                   Box({ flexDirection: 'row', columnGap: 2, children: week.map((w) => Text({ dimColor: true, children: [w] })) }),
-                  ...useText,
                 ] }),
                 Box({ flexDirection: 'row', columnGap: 2, flexWrap: 'wrap', children: buttons }),
-                ...(why ? [Text({ dimColor: true, children: [why] })] : []),
+                // Usage sits with the why line: on the first line it wrapped onto the buttons.
+                ...(why || use ? [Box({ flexDirection: 'row', columnGap: 3, flexWrap: 'wrap', children: [...(why ? [Text({ dimColor: true, children: [why] })] : []), ...useText] })] : []),
               ],
             }),
           ],

@@ -18,7 +18,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
 } as const
 
-type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string }
+type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown }
 
 // Answers everything the mod asks Claude Code for, and records what it did.
 async function boot($: any, on: any, opts: Setup = {}) {
@@ -51,6 +51,8 @@ async function boot($: any, on: any, opts: Setup = {}) {
   on('process.run', ($: any, e: any) => {
     if (e.argv.includes('--state')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.state ?? { v: 1, status: 'idle', sessions: [] }), stderr: '' } }
     if (e.argv.includes('--why')) return { value: { exitCode: 0, stdout: (opts.why ?? '') + '\n', stderr: '' } }
+    if (e.argv.includes('--versions') && opts.versions === 'old') return { value: { exitCode: 1, stdout: '', stderr: "[vibeaudio] Unknown option '--versions'. Run vibe --help for the list." } }
+    if (e.argv.includes('--versions')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.versions ?? { cliOutdated: false, modOutdated: false }), stderr: '' } }
     ran.push(e.argv)
     if (e.argv.includes('--doctor')) return { value: { exitCode: 1, stdout: opts.doctor ?? '', stderr: '' } }
     return opts.failRun ? { deny: 'spawn vibe ENOENT' } : { value: { exitCode: 0, stdout: '', stderr: '' } }
@@ -446,4 +448,32 @@ test('the pane has Stop, Preview, Announce and a 15 minute mute, each one CLI ca
     ['vibe', '--announcements', 'off'],
   ])
   expect((await run($, 'announce maybe')).text ?? s.toasts.join()).toContain('announce on|off')
+})
+
+test('an outdated CLI and mod get an update button each, running fixed commands', async ($, on) => {
+  const s = await boot($, on, { versions: { cli: '0.1.0', latest: '0.2.0', mod: '0.0.9', cliOutdated: true, modOutdated: true } })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: 'vibe 0.1.0 is behind 0.2.0' })).toBeDefined()
+  await ui.press({ key: 'update-cli' })
+  await ui.press({ key: 'update-mod' })
+  expect(s.ran).toEqual([
+    ['npm', 'i', '-g', 'vibeaudio'],
+    ['claude', 'plugin', 'marketplace', 'update', 'vibeaudio'],
+    ['claude', 'plugin', 'update', 'vibeaudio-mod@vibeaudio'],
+  ])
+})
+
+test('nothing outdated, no update panel', async ($, on) => {
+  await boot($, on)
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: 'UPDATE' })).toBeUndefined()
+})
+
+test('a CLI too old for --versions is offered an update', async ($, on) => {
+  await boot($, on, { versions: 'old' })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: 'vibe is out of date' })).toBeDefined()
 })

@@ -546,6 +546,14 @@ function staleHookAgents() {
   });
 }
 
+// `--versions`: what the mod's pane draws. The mod is released with the CLI, so one latest covers both,
+// and a CLI newer than the mod says so even with the registry check off.
+function versionReport({ latest = require("./update").latestKnown(), cli = require("../package.json").version, mod = require("./hooks").modVersion() } = {}) {
+  const { isNewer } = require("./update");
+  const target = isNewer(latest, cli) ? latest : cli;
+  return { cli, latest, mod, cliOutdated: isNewer(latest, cli), modOutdated: isNewer(target, mod) };
+}
+
 // Only where a person is reading: help, status and the menu. See update.js.
 // `status` prints the per-agent detail itself, so it skips the hooks line.
 function printUpdateNotice({ hooks = true } = {}) {
@@ -573,4 +581,4 @@ function customChimeReport() {
   });
 }
 
-module.exports = { musicFacts, printStatus, doctorChecks, printReport, printCard, printDoctor, settingNow, genreNow, volumeNow, dirSize, readVibeHooks, readDaemonPid, detectAiTools, staleHookAgents, printUpdateNotice, customChimeReport };
+module.exports = { musicFacts, printStatus, doctorChecks, printReport, printCard, printDoctor, settingNow, genreNow, volumeNow, dirSize, readVibeHooks, readDaemonPid, detectAiTools, staleHookAgents, printUpdateNotice, versionReport, customChimeReport };

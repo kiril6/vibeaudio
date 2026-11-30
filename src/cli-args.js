@@ -4,7 +4,7 @@ const path = require("path");
 const pkg = require("../package.json");
 const chimefile = require("./chimefile");
 const { isKnownGenre, normalizeVolume, loadConfig, musicEnabled, projectSettings, AVAILABLE_GENRES } = require("./player");
-const { printUpdateNotice } = require("./cli-status");
+const { printUpdateNotice, versionReport } = require("./cli-status");
 
 
 const DEFAULT_GRACE_PERIOD_MS = 1500; // 1.5 second silence grace window
@@ -130,6 +130,11 @@ function parseArgs(argv) {
 
     if (arg === "--version") {
       console.log(pkg.version);
+      process.exit(0);
+    }
+
+    if (arg === "--versions") {
+      console.log(JSON.stringify(versionReport()));
       process.exit(0);
     }
 
@@ -633,6 +638,7 @@ Procedural focus music while your AI coding tools think.
       --uninstall-hooks        Remove the hooks again, from every agent
   -h, --help                   Show this help message
       --version                Show version (update with: npm i -g vibeaudio)
+      --versions               CLI, latest and mod versions as JSON (used by the Claude Code mod)
 
 \x1b[1mSETTINGS:\x1b[0m
   A genre or volume with no command after it is saved as your default:
