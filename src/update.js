@@ -10,7 +10,7 @@
  * carries nothing about the user: no id, no settings, no usage. It is the only
  * network call VibeAudio makes, which is why it can be switched off.
  *
- * Shown only by `--status`, `--help` and the menu. Never by hooks - their
+ * Shown only by `--status`, `--help`, the menu and the mod's pane (`--versions`). Never by hooks - their
  * output goes to the agent, not the person - and never by the wrapper, whose
  * terminal belongs to the command it runs.
  */
@@ -69,6 +69,14 @@ function refreshInBackground(file) {
   }
 }
 
+/** What the last check found, or null; starts the next check if that one is a day old. */
+function latestKnown({ file = CHECK_FILE, env = process.env, now = Date.now(), refresh = refreshInBackground } = {}) {
+  if (checkDisabled(env)) return null;
+  const state = readCheck(file);
+  if (!(now - (state.checked || 0) < CHECK_INTERVAL_MS)) refresh(file);
+  return state.latest || null;
+}
+
 /**
  * The line to print, or null. Synchronous and offline: it reads what the last
  * check found, and starts the next check if that one is a day old.
@@ -78,11 +86,9 @@ function refreshInBackground(file) {
 function updateNotice({ file = CHECK_FILE, env = process.env, now = Date.now(), current = pkg.version, ephemeral = false, refresh = refreshInBackground } = {}) {
   if (checkDisabled(env) || ephemeral) return null;
 
-  const state = readCheck(file);
-  if (!(now - (state.checked || 0) < CHECK_INTERVAL_MS)) refresh(file);
-
-  if (!isNewer(state.latest, current)) return null;
-  return `\x1b[33mUpdate available ${current} → ${state.latest}\x1b[0m  \x1b[1mnpm i -g ${pkg.name}\x1b[0m` +
+  const latest = latestKnown({ file, env, now, refresh });
+  if (!isNewer(latest, current)) return null;
+  return `\x1b[33mUpdate available ${current} → ${latest}\x1b[0m  \x1b[1mnpm i -g ${pkg.name}\x1b[0m` +
     `  \x1b[90m(what's new: https://github.com/kiril6/vibeaudio/releases)\x1b[0m`;
 }
 
@@ -103,4 +109,4 @@ async function runCheck(file) {
 
 if (require.main === module) runCheck(process.argv[2] || CHECK_FILE);
 
-module.exports = { updateNotice, isNewer, checkDisabled, CHECK_FILE };
+module.exports = { updateNotice, latestKnown, isNewer, checkDisabled, CHECK_FILE };

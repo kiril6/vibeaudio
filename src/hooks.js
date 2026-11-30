@@ -13,7 +13,7 @@
  * hooks.js is the public surface; the code lives in hook-*.js, split by layer.
  */
 
-const { shellQuote, modInstalled, installHooks, ephemeralInstallReason, uninstallHooks, isVibeHook, userHooksInstalled, hookEntries, hooksOf, installSlashCommand, uninstallSlashCommand, AGENT_SKILLS, installAgentSkill, uninstallAgentSkill, VIBE_HOOK_FLAG } = require("./hook-install");
+const { shellQuote, modInstalled, modVersion, installHooks, ephemeralInstallReason, uninstallHooks, isVibeHook, userHooksInstalled, hookEntries, hooksOf, installSlashCommand, uninstallSlashCommand, AGENT_SKILLS, installAgentSkill, uninstallAgentSkill, VIBE_HOOK_FLAG } = require("./hook-install");
 const { claudeConfigDir, codexHome, geminiDir, qwenHome, grokHome, expectedEvents, PLUGIN_FILES, PLUGIN_AGENTS, pluginHookEvents, pluginHooksFile, pluginAgent, TARGETS, targetFile, detectTargets } = require("./hook-targets");
 const { announce, announceEnabled, ANNOUNCE_OUTCOMES, ANNOUNCE_MAX_CHARS, hookStop, hookWait, hookResume, resumeAfterUnmute, applyLiveMusic, hookEnd, outcomeFromPayload, notifyEnabled, notifyCommand, sessionLabel, readPayload } = require("./hook-handlers");
 const { recentEvents, emitEvent, runDaemon, hookStart, isStuck, STUCK_WINDOW, agentState, formatStatusline, explainMusic, followEvents, newTurn, isDeadTurnEntry, stopDaemon, isOurDaemon, daemonPlaying, settingsPath } = require("./hook-state");
@@ -23,6 +23,7 @@ module.exports = {
   shellQuote,
   claudeConfigDir,
   modInstalled,
+  modVersion,
   codexHome,
   geminiDir,
   qwenHome,
