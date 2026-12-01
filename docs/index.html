@@ -767,7 +767,7 @@ footer a{ color:var(--ink-dim); }
     <div class="step"><span class="n">1</span><div>
       <p style="color:var(--ink-dim);margin-bottom:8px;">Install globally.</p>
       <div class="code-copy"><code>npm i -g vibeaudio</code><button class="copy-btn" data-copy="npm i -g vibeaudio" title="Copy">⧉</button></div>
-      <p style="color:var(--ink-dim);margin-top:8px;">Fixes land on <code>main</code> before they reach the registry — <code>npm i -g github:kiril6/vibeaudio</code> installs straight from there, no clone and no build step.</p>
+      <p style="color:var(--ink-dim);margin-top:8px;">Fixes land on <code>main</code> before they reach the registry — <code>npm i -g github:kiril6/vibeaudio</code> installs straight from there, no clone and no build step. To update, run the same install command again.</p>
     </div></div>
     <div class="step"><span class="n">2</span><div>
       <p style="color:var(--ink-dim);margin-bottom:12px;">Wire it into your agent or install as a native plugin.</p>
@@ -783,12 +783,12 @@ footer a{ color:var(--ink-dim); }
       <div id="tab-claude" class="inst-panel" hidden>
         <div class="code-copy"><code>/plugin marketplace add kiril6/vibeaudio</code><button class="copy-btn" data-copy="/plugin marketplace add kiril6/vibeaudio" title="Copy">⧉</button></div>
         <div class="code-copy" style="margin-top:8px;"><code>/plugin install vibeaudio@vibeaudio</code><button class="copy-btn" data-copy="/plugin install vibeaudio@vibeaudio" title="Copy">⧉</button></div>
-        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Type each one inside a Claude Code session. No npm install; the hooks need Node 18+ on your <code>PATH</code>.</p>
-        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Optional, for instant controls and a pane: <code>/plugin install vibeaudio-mod@vibeaudio</code>. It is a Claude Code mod, which runs inside Claude Code with your permissions, so read it first; it needs Claude Code 2.1.287+ and the <code>vibe</code> command. Update it with <code>claude plugin update vibeaudio-mod@vibeaudio</code>.</p>
+        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Type each one inside a Claude Code session. No npm install; the hooks need Node 18+ on your <code>PATH</code>. To update, run <code>claude plugin marketplace update vibeaudio</code>, then <code>claude plugin update vibeaudio@vibeaudio</code>.</p>
+        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Optional, for instant controls and a pane: <code>/plugin install vibeaudio-mod@vibeaudio</code>. It is a Claude Code mod, which runs inside Claude Code with your permissions, so read it first; it needs Claude Code 2.1.287+ and the <code>vibe</code> command. Update it with <code>claude plugin marketplace update vibeaudio</code>, then <code>claude plugin update vibeaudio-mod@vibeaudio</code>, then <code>/reload-plugins</code> in your session.</p>
       </div>
       <div id="tab-codex" class="inst-panel" hidden>
         <div class="code-copy"><code>codex plugin marketplace add kiril6/vibeaudio &amp;&amp; codex plugin add vibeaudio@vibeaudio</code><button class="copy-btn" data-copy="codex plugin marketplace add kiril6/vibeaudio && codex plugin add vibeaudio@vibeaudio" title="Copy">⧉</button></div>
-        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Run in your shell. Codex asks you to approve the plugin's hooks once, as it does for any hook.</p>
+        <p style="color:var(--ink-dim);margin-top:8px;font-size:12.5px;">Run in your shell. Codex asks you to approve the plugin's hooks once, as it does for any hook. Update with <code>codex plugin marketplace upgrade vibeaudio</code>.</p>
       </div>
     </div></div>
     <div class="step"><span class="n">3</span><div>

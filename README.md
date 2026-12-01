@@ -127,7 +127,7 @@ npm i -g github:kiril6/vibeaudio
 
 Same command to update it again. Switch back to the released version any time with `npm i -g vibeaudio`.
 
-**Staying up to date.** When a newer version is out, `vibe --status`, `vibe --help` and the menu say so in one line. They're the only places it's shown — never in your agent's hooks, and never over a command you wrapped. What changed is on the [releases page](https://github.com/kiril6/vibeaudio/releases).
+**Staying up to date.** When a newer version is out, `vibe --status`, `vibe --help` and the menu say so in one line, and the [Claude Code mod](#vibeaudio-instant-controls-and-a-pane-claude-code-mod)'s pane shows an Update card. They're the only places it's shown — never in your agent's hooks, and never over a command you wrapped. What changed is on the [releases page](https://github.com/kiril6/vibeaudio/releases).
 
 <details>
 <summary><b>What the update check sends, and how to turn it off</b></summary>
@@ -421,7 +421,7 @@ codex plugin add vibeaudio@vibeaudio
 
 Codex asks you to approve the plugin's hooks once, as it does for any hook. Update with `codex plugin marketplace upgrade vibeaudio`; remove with `codex plugin remove vibeaudio@vibeaudio`.
 
-The plugin needs Node 18+ on your `PATH` (the hooks run `node`). In Claude Code it also adds `/vibeaudio:vibe`, the plugin's spelling of [`/vibe`](#vibe-inside-claude-code), and in Codex `$vibeaudio:vibe`. Update with `claude plugin update vibeaudio@vibeaudio`; remove with `claude plugin uninstall vibeaudio@vibeaudio` (music already playing stops on its own within 15 minutes, or run `/vibeaudio:vibe stop` first).
+The plugin needs Node 18+ on your `PATH` (the hooks run `node`). In Claude Code it also adds `/vibeaudio:vibe`, the plugin's spelling of [`/vibe`](#vibe-inside-claude-code), and in Codex `$vibeaudio:vibe`. Update with `claude plugin marketplace update vibeaudio` and then `claude plugin update vibeaudio@vibeaudio`; remove with `claude plugin uninstall vibeaudio@vibeaudio` (music already playing stops on its own within 15 minutes, or run `/vibeaudio:vibe stop` first).
 
 <details>
 <summary><b>Plugin details & coexistence with npm</b> — settings file, coexistence, and limitations</summary>
