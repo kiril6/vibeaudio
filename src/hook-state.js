@@ -7,6 +7,7 @@ const { spawn } = require("child_process");
 const { execFileSync } = require("child_process");
 
 const { AudioPlayer, onCall } = require("./player");
+const { keepResponsive } = require("./callwatch");
 
 const { STATE_DIR, PID_FILE, INTENSITY_FILE, SESSIONS_DIR, EVENTS_FILE, ANON_SESSION, CLI_ENTRY, readIntensity, parsePayload, payloadSession, payloadProject, MAX_DAEMON_MS, DAEMON_CEILING_MS, projectName } = require("./hook-core");
 const { TARGETS, target } = require("./hook-targets");
@@ -576,6 +577,9 @@ function runDaemon(genre, volume, { reactive = false, volumeSource = null } = {}
   };
   let pausedForCall = onCall() || prevBusy();
   if (!pausedForCall && !player.start(genre, volume, options)) process.exit(0);
+  // From here the mic is asked on the side: this process has loops to keep on time,
+  // and polls often enough to act on the answer as soon as it lands.
+  keepResponsive();
 
   // A second signal while fading changes nothing; the fade ends by itself.
   let closing = false;

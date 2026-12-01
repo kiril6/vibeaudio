@@ -67,6 +67,27 @@ const { assert, fs, path, os, TEST_DIR } = require("../helpers");
     fs.rmSync(CALL_FILE, { force: true });
   }
 
+  // The daemon does not stop for the probe: it answers from the last
+  // reading and takes the new one when it arrives.
+  {
+    const { callState, keepResponsive, CALL_FILE, PROBE_TTL_MS } = require("../../src/callwatch");
+    const mic = path.join(os.tmpdir(), `vibe-mic-${process.pid}`);
+    fs.writeFileSync(mic, "1");
+    process.env.VIBE_CALL_PROBE = mic;
+    const old = (age) => fs.writeFileSync(CALL_FILE, JSON.stringify({ at: Date.now() - age, inUse: false, apps: [], lastInUse: 0 }));
+    const blocking = () => assert.fail("a responsive process must not run the blocking probe");
+    keepResponsive();
+    old(PROBE_TTL_MS + 100);
+    assert.strictEqual(callState(Date.now(), blocking).inUse, false, "the last reading, at once");
+    for (let i = 0; i < 200 && !JSON.parse(fs.readFileSync(CALL_FILE, "utf8")).inUse; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.strictEqual(callState(Date.now(), blocking).inUse, true, "then the new one");
+    old(10 * PROBE_TTL_MS);
+    assert.strictEqual(callState(Date.now(), () => ({ inUse: true, apps: [] })).inUse, true, "a reading too old to trust is asked for before answering");
+    delete process.env.VIBE_CALL_PROBE;
+    fs.rmSync(mic, { force: true });
+    fs.rmSync(CALL_FILE, { force: true });
+  }
+
   if (process.platform !== "win32") {
     const { spawnSync } = require("child_process");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vibe-calls-"));
