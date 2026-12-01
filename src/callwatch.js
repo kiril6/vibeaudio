@@ -3,7 +3,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawnSync } = require("child_process");
+const { spawnSync, execFile } = require("child_process");
 
 /**
  * Is a call in progress? The answer is "something is recording from the
@@ -40,9 +40,15 @@ function cleanApps(list) {
 
 // LC_ALL=C: pactl and reg print their field labels in the user's language, and
 // "Corked: yes" is not "Corked: ja".
-function run(cmd, args) {
-  const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 3000, killSignal: "SIGKILL", windowsHide: true, env: { ...process.env, LC_ALL: "C" } });
+const spawnOptions = () => ({ encoding: "utf8", timeout: 3000, killSignal: "SIGKILL", windowsHide: true, env: { ...process.env, LC_ALL: "C" } });
+
+function run([cmd, args]) {
+  const r = spawnSync(cmd, args, spawnOptions());
   return r.status === 0 && typeof r.stdout === "string" ? r.stdout : null;
+}
+
+function runAsync([cmd, args]) {
+  return new Promise((resolve) => execFile(cmd, args, spawnOptions(), (err, stdout) => resolve(err ? null : stdout)));
 }
 
 /** `pactl list source-outputs` + `pactl list short sources` -> the apps recording right now, or null */
@@ -95,47 +101,65 @@ function parseReg(text, now = Date.now()) {
 
 const REG_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone";
 
+// What to run, and how to read it. Apart from each other so the same probe can run
+// blocking (a hook) or not (a process that is playing music).
 const PROBES = {
   // The default input device's "running somewhere" flag, which is what the
   // system's own orange dot reads. JXA because it needs no compiler or helper.
-  darwin() {
-    const out = run("osascript", ["-l", "JavaScript", path.join(__dirname, "mic-probe.jxa")]);
-    if (out === null) return null;
-    const [verdict, ...apps] = out.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (verdict !== "1" && verdict !== "0") return null; // "?": a headset it cannot tell from our own music
-    return { inUse: verdict === "1", apps };
+  darwin: {
+    commands: [["osascript", ["-l", "JavaScript", path.join(__dirname, "mic-probe.jxa")]]],
+    parse([out]) {
+      const [verdict, ...apps] = out.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (verdict !== "1" && verdict !== "0") return null; // "?": a headset it cannot tell from our own music
+      return { inUse: verdict === "1", apps };
+    }
   },
-  win32() {
-    const out = run("reg", ["query", REG_KEY, "/s"]);
-    if (out === null) return null;
-    const apps = parseReg(out);
-    return { inUse: apps.length > 0, apps };
+  win32: {
+    commands: [["reg", ["query", REG_KEY, "/s"]]],
+    parse([out]) {
+      const apps = parseReg(out);
+      return { inUse: apps.length > 0, apps };
+    }
   },
-  linux() {
-    const outputs = run("pactl", ["list", "source-outputs"]);
-    const sources = run("pactl", ["list", "short", "sources"]);
-    if (outputs === null || sources === null) return null;
-    const apps = parsePactl(outputs, sources);
-    return { inUse: apps.length > 0, apps };
+  linux: {
+    commands: [["pactl", ["list", "source-outputs"]], ["pactl", ["list", "short", "sources"]]],
+    parse([outputs, sources]) {
+      const apps = parsePactl(outputs, sources);
+      return { inUse: apps.length > 0, apps };
+    }
   }
 };
 
 /** VIBE_CALL_PROBE (internal, for the suite): a file holding 1 or 0 stands in for the system */
-function probe() {
-  const fake = process.env.VIBE_CALL_PROBE;
-  if (fake) {
-    try {
-      return { inUse: fs.readFileSync(fake, "utf8").trim() === "1", apps: ["test app"] };
-    } catch (e) {
-      return null;
-    }
-  }
-  const p = PROBES[process.platform];
+function fakeProbe(file) {
   try {
-    return p ? p() : null;
+    return { inUse: fs.readFileSync(file, "utf8").trim() === "1", apps: ["test app"] };
   } catch (e) {
     return null;
   }
+}
+
+function readOutputs(p, outputs) {
+  if (outputs.includes(null)) return null;
+  try {
+    return p.parse(outputs);
+  } catch (e) {
+    return null;
+  }
+}
+
+function probe() {
+  const fake = process.env.VIBE_CALL_PROBE;
+  if (fake) return fakeProbe(fake);
+  const p = PROBES[process.platform];
+  return p ? readOutputs(p, p.commands.map(run)) : null;
+}
+
+async function probeAsync() {
+  const fake = process.env.VIBE_CALL_PROBE;
+  if (fake) return fakeProbe(fake);
+  const p = PROBES[process.platform];
+  return p ? readOutputs(p, await Promise.all(p.commands.map(runAsync))) : null;
 }
 
 function readState() {
@@ -160,20 +184,49 @@ function writeState(state) {
   }
 }
 
-/** The current reading, refreshed when stale: { at, inUse, apps, lastInUse } */
-function callState(now = Date.now(), probeFn = probe) {
-  const saved = readState();
-  // A negative age is a clock that went backwards: that answer is not fresh, it is from the future.
-  if (saved && now - saved.at >= 0 && now - saved.at < PROBE_TTL_MS) return saved;
-  const r = probeFn();
+function record(at, r, saved) {
   const state = {
-    at: now,
+    at,
     inUse: Boolean(r && r.inUse),
     apps: cleanApps(r && r.apps),
-    lastInUse: r && r.inUse ? now : (saved && saved.lastInUse) || 0
+    lastInUse: r && r.inUse ? at : (saved && saved.lastInUse) || 0
   };
   writeState(state);
   return state;
+}
+
+// The daemon cannot stop for the probe: osascript takes 0.2-0.4 s,
+// and the next loop is due with 120 ms to spare.
+let responsive = false;
+let refreshing = false;
+function keepResponsive() {
+  responsive = true;
+}
+
+function refresh(at) {
+  if (refreshing) return;
+  refreshing = true;
+  probeAsync().then((r) => {
+    refreshing = false;
+    const latest = readState();
+    // Another process may have asked while we waited: the newer answer stands.
+    if (!latest || latest.at <= at || latest.at > Date.now()) record(at, r, latest);
+  });
+}
+
+/** The current reading, refreshed when stale: { at, inUse, apps, lastInUse } */
+function callState(now = Date.now(), probeFn = probe) {
+  const saved = readState();
+  const age = saved ? now - saved.at : -1;
+  // A negative age is a clock that went backwards: that answer is not fresh, it is from the future.
+  if (age >= 0 && age < PROBE_TTL_MS) return saved;
+  // Responsive (the daemon): answer with the last reading and fetch the next one on the side.
+  // Only while it is recent; an old one (the machine slept) is asked for properly.
+  if (responsive && age >= 0 && age < 2 * PROBE_TTL_MS) {
+    refresh(now);
+    return saved;
+  }
+  return record(now, probeFn(), saved);
 }
 
 /** On a call: the mic is in use, or was a moment ago */
@@ -183,4 +236,4 @@ function callActive(now = Date.now(), probeFn = probe) {
   return s.inUse || (gone >= 0 && gone < GONE_MS);
 }
 
-module.exports = { probe, cleanApps, STALE_MS, CALL_FILE, PROBE_TTL_MS, GONE_MS, parsePactl, parseReg, callState, callActive };
+module.exports = { probe, probeAsync, keepResponsive, cleanApps, STALE_MS, CALL_FILE, PROBE_TTL_MS, GONE_MS, parsePactl, parseReg, callState, callActive };
