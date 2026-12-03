@@ -14,25 +14,22 @@ const { path, assert, fs, TEST_DIR } = require("../helpers");
     const helper = spawn("powershell", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", encoded], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
     let err = "";
     helper.stderr.on("data", (d) => (err += d));
-    const exited = new Promise((resolve) => helper.on("exit", (code) => resolve({ code, at: Date.now() })));
+    const exited = new Promise((resolve) => helper.on("exit", (code) => resolve({ code })));
     helper.stdin.write(`play 0 0 ${file}\n`); // Volume 0: the test makes no sound.
     await new Promise((r) => setTimeout(r, 4000)); // Cold start loads PresentationCore.
     assert.strictEqual(helper.exitCode, null, `the helper keeps running while its input is open: ${err}`);
     helper.stdin.write("volume 0 0.1\n");
     await new Promise((r) => setTimeout(r, 300));
     assert.strictEqual(helper.exitCode, null, `a volume change must not end the helper: ${err}`);
-    const closed = Date.now();
     helper.stdin.end();
-    // The fade is 0.35 s and the rest is PowerShell teardown, 2.6 s seen on a loaded
-    // runner. The cutoff for "never exits" sits above the bound on how long it may
-    // take: the other way round (5 s against 6 s) made anything between them read as
-    // a hang, which is how 'hung' failed this on Windows CI twice.
-    const { code, at } = await Promise.race([exited, new Promise((r) => setTimeout(() => r({ code: "hung" }), 20000))]);
+    // The fade is 0.35 s and the rest is PowerShell teardown, which has taken 11.5 s
+    // on a loaded runner after a clean exit. The one limit is the cutoff for "never
+    // exits": a tighter bound on top of it only measured the runner.
+    const { code } = await Promise.race([exited, new Promise((r) => setTimeout(() => r({ code: "hung" }), 20000))]);
     helper.kill();
     // Always shown, so a hang's markers can be compared with a clean run's.
     console.log("   helper stderr (tail): " + JSON.stringify(err.split(/\r?\n/).filter((l) => l.startsWith("vibe:")).slice(-4)));
     assert.strictEqual(code, 0, `closing its input must end it: ${err}`);
-    assert.ok(at - closed < 10000, `fade-out then exit, took ${at - closed}ms`);
     fs.rmSync(path.dirname(file), { recursive: true, force: true });
     console.log("   ✓ The helper plays until its pipe closes, then fades out and exits.");
   } else {
