@@ -24,6 +24,7 @@ let cardIsPng = false
 let strip = false
 let others = []
 let why = '' // `vibe --why`: the CLI's one-line answer to why it is playing or silent
+let stuck = false // this session is `stuck` in `vibe --state` (failing tool calls); read with the band on
 const POLL_MS = 5000
 const FRAME_MS = 600
 // This session's turn (turn.start / turn.complete), the last 7 days from
@@ -117,7 +118,7 @@ async function refresh($) {
   }
   await readStats($)
   await readTheme($)
-  await readWhy($)
+  if (strip || (await paneUp($))) await readWhy($)
   if (usageOn) {
     try { takeUsage(await $.session.usage()) } catch (err) { usage = null }
   }
@@ -288,8 +289,8 @@ async function openCard($) {
   return say($, 'Card is at ' + cardFile)
 }
 
-// Other agents on this machine, from `vibe --state`; only polled while the band is on.
 // The CLI's own words (explainMusic), so the pane and band cannot disagree with --status.
+// Spawned only while the band or the pane shows it (#60).
 async function readWhy($) {
   const r = await vibe($, ['--why'], 5000)
   const next = r.ok ? firstLine(r.out) : ''
@@ -299,21 +300,35 @@ async function readWhy($) {
   }
 }
 
+async function paneUp($) {
+  try {
+    return (await $.ui.panes()).some((p) => p.id === PANE)
+  } catch (err) {
+    return false
+  }
+}
+
+// Other agents on this machine, and whether this session is stuck, from one
+// `vibe --state`; only polled while the band is on.
 async function pollOthers($) {
   if (!strip) return
   await readWhy($)
   const r = await vibe($, ['--state'], 5000)
   let next = []
+  let mineStuck = false
   try {
     const own = await $.session.id()
-    next = JSON.parse(r.out).sessions
+    const sessions = JSON.parse(r.out).sessions
+    mineStuck = sessions.some((x) => x.session === own && x.state === 'stuck')
+    next = sessions
       .filter((x) => x.session !== own)
       .map((x) => ({ name: String(x.project || '').split(/[\\/]/).filter(Boolean).pop() || 'agent', state: x.state }))
   } catch (err) {
     next = []
   }
-  if (JSON.stringify(next) !== JSON.stringify(others)) {
+  if (JSON.stringify(next) !== JSON.stringify(others) || mineStuck !== stuck) {
     others = next
+    stuck = mineStuck
     $.ui.invalidate('ui.render')
   }
 }
@@ -331,6 +346,7 @@ async function setStrip($, on) {
   strip = on
   await $.store.set('strip', on)
   others = []
+  stuck = false
   await refresh($)
   $.ui.invalidate('ui.render')
   await pollOthers($)
@@ -435,6 +451,8 @@ async function runLine($, line) {
       if (!(await draws($))) return say($, summary())
       await refresh($)
       await $.ui.open({ id: PANE, title: 'VibeAudio', focus: true, closeOnEscape: true })
+      // refresh() ran before the pane was up, so with the band off it skipped this.
+      if (!strip) await readWhy($)
       await readVersions($)
       return {}
     case 'status':
@@ -556,10 +574,12 @@ export function register(on) {
     return next(e)
   })
 
-  // With the band on, the spinner says what is playing while Claude works.
+  // With the band on, the spinner says what is playing while Claude works, and
+  // `stuck?` while the stuck heartbeat plays: nothing else in Claude Code shows it.
   on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
     if (!strip) return next(e)
-    const tag = minutesLeft() !== undefined ? ' \u00b7 \u266a muted' : playing() ? ' \u00b7 \u266a ' + view.genre : ''
+    const music = minutesLeft() !== undefined ? ' \u00b7 \u266a muted' : playing() ? ' \u00b7 \u266a ' + view.genre : ''
+    const tag = music + (stuck ? ' \u00b7 stuck?' : '')
     if (!tag) return next(e)
     const base = String(e.props.suffix ?? '\u2026')
     return next({ ...e, props: { ...e.props, suffix: base.replace(/\u2026$/, '') + tag + '\u2026' } })
