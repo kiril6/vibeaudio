@@ -486,7 +486,8 @@ To update later, run `claude plugin marketplace update vibeaudio` and then `clau
 /vibeaudio card          make your week card; the pane shows it in terminals that draw images
 /vibeaudio band on       an always-visible logo band above the prompt (off by default; band off removes it)
 /vibeaudio usage on      add context fill and plan limits (ctx 42%  5h 31%) to the band (off by default; usage off removes it)
-/vibeaudio doctor        the setup check in a pane, each problem with its fix (vibe --doctor)
+/vibeaudio doctor        the setup check in a pane, each problem with its fix (vibe --doctor);
+                         a fix that is a plain vibe command (reinstall hooks, unmute, ...) gets a Fix button
 /vibeaudio help          every command on one line, and the "here" option
 ```
 
@@ -935,6 +936,7 @@ The full order, highest first: **a flag** → **an environment variable** → **
 | `--render [file]` | Write this project's music to a `.wav` and exit (full scale, ignores `--volume`) | `vibeaudio-<genre>.wav` |
 | `--status` | Say why the music is silent or playing, then show what's installed, running and detected, and exit | — |
 | `--doctor` | Check the setup; every problem comes with the command that fixes it. Exits 1 on a failure, so it scripts | — |
+| `--json` | With `--doctor`: the same checks as JSON, `{v, version, checks: [{level, label, detail, fix}]}`, same exit code. The Claude Code mod's doctor pane reads it | — |
 | `--mute-on-calls` / `--no-mute-on-calls` | Pause the music (and hold chimes, banners and speech) while any app records from the microphone; music resumes after the call if a turn is still working. Saved to `config.json` | off |
 | `--notify` / `--no-notify` | Also show a desktop banner naming the project when a turn finishes, fails or needs you. Saved to `config.json` | off |
 | `--speak` / `--speak-always` / `--no-speak` | Say which project finished, failed or needs you, after the chime: only with two or more sessions going (`--speak`), or every time (`--speak-always`). Saved to `config.json` | off |

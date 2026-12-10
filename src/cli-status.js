@@ -426,9 +426,16 @@ function printCard(days, out) {
   console.log(`\n  ${formatDuration(summarize(turns).waited)} with my AI agents working, with focus music from VibeAudio: https://kiril6.github.io/vibeaudio  (npm i -g vibeaudio && vibe --install-hooks)\n`);
 }
 
-function printDoctor() {
+// --json is for the Claude Code mod's doctor pane, which offers a button for a
+// fix that is one of a fixed list of commands; the exit code is the same.
+function printDoctor({ json = false } = {}) {
   const mark = { ok: "\x1b[32m✔\x1b[0m", warn: "\x1b[33m!\x1b[0m", fail: "\x1b[31m✘\x1b[0m" };
   const checks = doctorChecks();
+  if (json) {
+    console.log(JSON.stringify({ v: 1, version: pkg.version, checks }));
+    if (checks.some((c) => c.level === "fail")) process.exitCode = 1;
+    return;
+  }
   console.log(`\n\x1b[1m\x1b[36mVibeAudio\x1b[0m v${pkg.version} doctor\n`);
   for (const c of checks) {
     console.log(`  ${mark[c.level]} ${c.label.padEnd(26)}\x1b[90m${c.detail}\x1b[0m`);

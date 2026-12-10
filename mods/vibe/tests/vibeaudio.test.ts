@@ -18,7 +18,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
 } as const
 
-type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown }
+type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown; checks?: unknown[] }
 
 // Answers everything the mod asks Claude Code for, and records what it did.
 async function boot($: any, on: any, opts: Setup = {}) {
@@ -57,7 +57,10 @@ async function boot($: any, on: any, opts: Setup = {}) {
     if (e.argv.includes('--why')) return { value: { exitCode: 0, stdout: (opts.why ?? '') + '\n', stderr: '' } }
     if (e.argv.includes('--versions') && opts.versions === 'old') return { value: { exitCode: 1, stdout: '', stderr: "[vibeaudio] Unknown option '--versions'. Run vibe --help for the list." } }
     if (e.argv.includes('--versions')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.versions ?? { cliOutdated: false, modOutdated: false }), stderr: '' } }
+    // A CLI from before --doctor --json refuses the flag; the mod then falls back to the text report.
+    if (e.argv.includes('--json') && !opts.checks) return { value: { exitCode: 1, stdout: '', stderr: "[vibeaudio] Unknown option '--json'. Run vibe --help for the list." } }
     ran.push(e.argv)
+    if (e.argv.includes('--json')) return { value: { exitCode: 1, stdout: JSON.stringify({ v: 1, version: '0.36.0', checks: opts.checks }), stderr: '' } }
     if (e.argv.includes('--doctor')) return { value: { exitCode: 1, stdout: opts.doctor ?? '', stderr: '' } }
     return opts.failRun ? { deny: 'spawn vibe ENOENT' } : { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
@@ -424,6 +427,36 @@ test('where nothing draws, doctor answers with the problems only', async ($, on)
   const r = await run($, 'doctor')
   expect(r.text).toContain('Codex hook trust')
   expect(r.text).toContain('fix: start codex')
+  expect(r.text).not.toContain('Audio player')
+})
+
+const CHECKS = [
+  { level: 'ok', label: 'Audio player', detail: 'afplay', fix: '' },
+  { level: 'fail', label: 'Claude Code hooks', detail: 'points at a file that no longer exists', fix: 'vibe --install-hooks' },
+  { level: 'warn', label: 'Sound output', detail: 'system volume 4%', fix: 'raise the macOS volume' },
+  { level: 'warn', label: 'Odd', detail: 'a fix that only looks like one', fix: 'vibe --install-hooks; rm -rf ~' },
+]
+
+test('doctor offers a Fix button only for a fix on the allowed list, and runs it as an argument list', async ($, on) => {
+  const s = await boot($, on, { checks: CHECKS })
+  await run($, 'doctor')
+  expect(s.ran).toEqual([['vibe', '--doctor', '--json']])
+  const ui = await $.ui.mount({ ...DOCTOR_PANE })
+  expect(await ui.find({ type: 'Text', text: /Claude Code hooks/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /fix: raise the macOS volume/ })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'fix-1' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'fix-2' })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'fix-3' })).toBeUndefined()
+  await ui.press({ key: 'fix-1' })
+  expect(s.ran).toEqual([['vibe', '--doctor', '--json'], ['vibe', '--install-hooks'], ['vibe', '--doctor', '--json']])
+  expect(s.toasts).toEqual(['Ran: vibe --install-hooks'])
+})
+
+test('where nothing draws, the JSON doctor answers with the problems only', async ($, on) => {
+  await boot($, on, { surfaces: [], checks: CHECKS })
+  const r = await run($, 'doctor')
+  expect(r.text).toContain('Claude Code hooks')
+  expect(r.text).toContain('fix: vibe --install-hooks')
   expect(r.text).not.toContain('Audio player')
 })
 

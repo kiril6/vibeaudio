@@ -39,9 +39,24 @@ let frame = 0
 let ticks = false
 // The pane's choice of where genre, volume and music are saved: everywhere or this project.
 let scopeHere = false
-// `vibe --doctor`'s lines, drawn in a pane of their own.
+// `vibe --doctor --json`'s checks ({level, label, detail, fix}), drawn in a pane
+// of their own; `doctor` holds plain lines instead for a CLI too old for --json.
 let doctor = []
+let checks = null
 const DOCTOR = 'vibeaudio-doctor'
+// The only fixes that get a button: a doctor fix must equal one of these
+// exactly, and the button runs the argument list beside it, never the text.
+// Not `vibe --stop`: its only check is a stale pid file that clears itself, and a
+// stop ends every session in flight, other agents' turns included.
+const FIXES = {
+  'vibe --install-hooks': ['--install-hooks'],
+  'vibe --unmute': ['--unmute'],
+  'vibe --no-notify': ['--no-notify'],
+  'vibe --success-chime default': ['--success-chime', 'default'],
+  'vibe --failure-chime default': ['--failure-chime', 'default'],
+  'vibe --attention-chime default': ['--attention-chime', 'default'],
+}
+const MARK = { ok: '\u2714', warn: '!', fail: '\u2718' }
 // `vibe --versions`, read when the pane opens; the Update panel draws only when something is behind.
 let versions = null
 let updating = false
@@ -409,8 +424,16 @@ async function runDoctor($) {
     const pane = await draws($)
     if (pane) {
       doctor = ['Checking your setup...']
+      checks = null
       await $.ui.open({ id: DOCTOR, title: 'Doctor', focus: true, closeOnEscape: true })
       $.ui.invalidate('ui.render')
+    }
+    checks = await readChecks($)
+    if (checks) {
+      doctor = []
+      if (!pane) return { text: checks.filter((c) => c.level !== 'ok').map(checkText).join('\n') || 'No problems.' }
+      $.ui.invalidate('ui.render')
+      return {}
     }
     const r = await vibe($, ['--doctor'], 30000)
     const text = stripAnsi(r.out || '')
@@ -429,6 +452,40 @@ async function runDoctor($) {
   } finally {
     doctorBusy = false
   }
+}
+
+// null when the CLI is too old for --json (or printed nothing usable): the
+// caller falls back to the text report.
+async function readChecks($) {
+  const r = await vibe($, ['--doctor', '--json'], 30000)
+  try {
+    const list = JSON.parse(r.out || '').checks
+    if (!Array.isArray(list)) return null
+    return list
+      .filter((c) => c && MARK[c.level])
+      .map((c) => ({ level: c.level, label: String(c.label || ''), detail: String(c.detail || ''), fix: String(c.fix || '') }))
+  } catch (err) {
+    return null
+  }
+}
+
+function checkText(c) {
+  return MARK[c.level] + ' ' + c.label + (c.detail ? '  ' + c.detail : '') + (c.fix ? '\n    fix: ' + c.fix : '')
+}
+
+// One press, one allowed command; the report runs again so the fixed line turns green.
+let fixing = false
+async function runFix($, c) {
+  const argv = Object.hasOwn(FIXES, c.fix) ? FIXES[c.fix] : null
+  if (!argv || fixing) return
+  fixing = true
+  try {
+    const r = await vibe($, argv, 30000)
+    await say($, r.ok ? 'Ran: ' + c.fix : r.message)
+  } finally {
+    fixing = false
+  }
+  await runDoctor($)
 }
 
 function summary() {
@@ -727,7 +784,21 @@ export function register(on) {
     return Box({
       flexDirection: 'column',
       children: [
-        ...doctor.map((l) => Text({ ...mark(l), wrap: 'truncate-end', children: [l] })),
+        ...(checks
+          ? checks.flatMap((c, i) => [
+              Text({ color: c.level === 'ok' ? 'success' : c.level === 'warn' ? 'warning' : 'error', wrap: 'truncate-end', children: [MARK[c.level] + ' ' + c.label + (c.detail ? '  ' + c.detail : '')] }),
+              ...(c.fix
+                ? [Box({
+                    flexDirection: 'row',
+                    columnGap: 2,
+                    children: [
+                      Text({ dimColor: true, wrap: 'truncate-end', children: ['  fix: ' + c.fix] }),
+                      ...(Object.hasOwn(FIXES, c.fix) ? [Button({ key: 'fix-' + i, label: 'Fix', onPress: async () => { await runFix($, c) } })] : []),
+                    ],
+                  })]
+                : []),
+            ])
+          : doctor.map((l) => Text({ ...mark(l), wrap: 'truncate-end', children: [l] }))),
         Box({
           flexDirection: 'row',
           columnGap: 2,
