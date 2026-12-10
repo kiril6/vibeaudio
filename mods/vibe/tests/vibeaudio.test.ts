@@ -25,7 +25,9 @@ async function boot($: any, on: any, opts: Setup = {}) {
   const ran: string[][] = []
   const toasts: string[] = []
   const files = opts.files ?? {}
-  mock.clock(on)
+  const whys: number[] = []
+  const panes: { id: string }[] = []
+  const clock = mock.clock(on)
   on('turn.start', () => ({ turnId: 't1' }))
   on('turn.complete', () => ({ text: '' }))
   on('session.start', () => ({ cwd: '/work' }))
@@ -38,7 +40,8 @@ async function boot($: any, on: any, opts: Setup = {}) {
   on('fs.exists', () => ({ value: true }))
   on('session.surfaces', () => ({ value: opts.surfaces ?? ['terminal'] }))
   on('ui.toast', ($: any, e: any) => { toasts.push(e.text); return { value: undefined } })
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', ($: any, e: any) => { panes.push({ id: e.id }); return { value: { isPlaced: true } } })
+  on('ui.panes', () => ({ value: panes.map((p) => ({ ...p, title: p.id, isShown: true, isFocused: false, isPlaced: true })) }))
   const seen: any[] = []
   on('ui.render', ($: any, e: any) => { seen.push(e); return { type: 'Text', props: {}, children: ['drawn by Claude Code'] } })
   const saved = new Map<string, unknown>([['strip', opts.strip === true]])
@@ -50,6 +53,7 @@ async function boot($: any, on: any, opts: Setup = {}) {
   on('session.cwd', () => ({ value: opts.cwd ?? '/work' }))
   on('process.run', ($: any, e: any) => {
     if (e.argv.includes('--state')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.state ?? { v: 1, status: 'idle', sessions: [] }), stderr: '' } }
+    if (e.argv.includes('--why')) whys.push(1)
     if (e.argv.includes('--why')) return { value: { exitCode: 0, stdout: (opts.why ?? '') + '\n', stderr: '' } }
     if (e.argv.includes('--versions') && opts.versions === 'old') return { value: { exitCode: 1, stdout: '', stderr: "[vibeaudio] Unknown option '--versions'. Run vibe --help for the list." } }
     if (e.argv.includes('--versions')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.versions ?? { cliOutdated: false, modOutdated: false }), stderr: '' } }
@@ -58,7 +62,7 @@ async function boot($: any, on: any, opts: Setup = {}) {
     return opts.failRun ? { deny: 'spawn vibe ENOENT' } : { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  return { ran, toasts, saved, seen }
+  return { ran, toasts, saved, seen, whys, clock }
 }
 
 const run = ($: any, args: string) => $.command.run({ command: 'vibeaudio', args })
@@ -289,6 +293,39 @@ test('with the band off, the spinner is left alone', async ($, on) => {
   await $.turn.start({ turnId: 't1' })
   await $.ui.mount({ ...SPINNER })
   expect(s.seen.filter((e) => e.component === 'Spinner').pop().props.suffix).toBe('…')
+})
+
+test('with the band on, the spinner says stuck? while this session is stuck', async ($, on) => {
+  const state = { v: 1, status: 'stuck', sessions: [{ session: 'me', project: '/work', state: 'stuck' }] }
+  const s = await boot($, on, { strip: true, state, files: { '.vibeaudio/config.json': JSON.stringify({ genre: 'jazz' }) } })
+  await $.turn.start({ turnId: 't1' })
+  await $.ui.mount({ ...SPINNER })
+  expect(s.seen.filter((e) => e.component === 'Spinner').pop().props.suffix).toBe(' · ♪ jazz · stuck?…')
+})
+
+test('another session stuck does not put stuck? on this spinner', async ($, on) => {
+  const state = { v: 1, status: 'stuck', sessions: [{ session: 'me', project: '/work', state: 'working' }, { session: 'other', project: '/api', state: 'stuck' }] }
+  const s = await boot($, on, { strip: true, state, files: { '.vibeaudio/config.json': JSON.stringify({ genre: 'jazz' }) } })
+  await $.turn.start({ turnId: 't1' })
+  await $.ui.mount({ ...SPINNER })
+  expect(s.seen.filter((e) => e.component === 'Spinner').pop().props.suffix).toBe(' · ♪ jazz…')
+})
+
+test('with the band off and no pane, --why is never spawned', async ($, on) => {
+  const s = await boot($, on)
+  await s.clock.advance(65000)
+  expect(s.whys.length).toBe(0)
+})
+
+test('opening the pane with the band off reads --why, and the refresh keeps it while it is up', async ($, on) => {
+  const why = 'idle: no agent is working'
+  const s = await boot($, on, { why })
+  await run($, '')
+  expect(s.whys.length).toBe(1)
+  const pane = await $.ui.mount({ ...PANE })
+  expect(await pane.find({ type: 'Text', text: why })).toBeDefined()
+  await s.clock.advance(30000)
+  expect(s.whys.length).toBe(2)
 })
 
 test('the pane picks its colours from the theme', async ($, on) => {
