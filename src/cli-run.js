@@ -402,6 +402,7 @@ async function run() {
     music,
     events: followEvents,
     doctor: showDoctor,
+    json: jsonFlag,
     notify: notifyChange,
     muteOnCalls: callsChange,
     speak: speakChange,
@@ -462,6 +463,11 @@ async function run() {
         (own === "--announce" ? `Put it after the command instead: ${cmdArgs.join(" ")}; vibe --announce "..." --exit-code $?` : `Run ${own} on its own, then the command.`));
       process.exit(1);
     }
+  }
+
+  if (jsonFlag && !showDoctor) {
+    console.error("\x1b[31m[vibeaudio] --json goes with --doctor.\x1b[0m");
+    process.exit(1);
   }
 
   if (announceReq.text === null && (announceReq.outcome !== null || announceReq.exitCode !== null)) {
@@ -566,7 +572,7 @@ async function run() {
   }
 
   if (showDoctor) {
-    return printDoctor();
+    return printDoctor({ json: jsonFlag });
   }
 
   // Machine-readable, for lights, menu bars and status lines: see "Build on it" in the README.

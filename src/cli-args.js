@@ -87,6 +87,7 @@ function parseArgs(argv) {
   let whyFlag = false;
   let eventsFlag = false;
   let doctorFlag = false;
+  let jsonFlag = false;
   let notifyFlag = null;
   let callsFlag = null;
   let speakFlag = null;
@@ -361,6 +362,12 @@ function parseArgs(argv) {
       continue;
     }
 
+    if (arg === "--json") {
+      jsonFlag = true;
+      i += 1;
+      continue;
+    }
+
     if (arg === "--stop") {
       stopFlag = true;
       i += 1;
@@ -533,6 +540,7 @@ function parseArgs(argv) {
     music,
     events: eventsFlag,
     doctor: doctorFlag,
+    json: jsonFlag,
     notify: notifyFlag,
     muteOnCalls: callsFlag,
     speak: speakFlag,
@@ -626,6 +634,7 @@ Procedural focus music while your AI coding tools think.
       --why                    One plain line: why the music is playing or silent (the first line of --status)
       --events                 Stream agent state changes as JSON lines, until stopped
       --doctor                 Check the setup; each problem comes with its fix (exit 1 if any)
+      --json                   With --doctor: print the checks as JSON ({v, version, checks: [{level, label, detail, fix}]})
       --stop                   Stop the background player, then exit
       --mute [minutes]         Silence everything for a call (default: 60 min, 0 = until unmuted)
       --unmute                 Resume normal playback, then exit
