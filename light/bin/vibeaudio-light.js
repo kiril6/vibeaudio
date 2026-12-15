@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { STATES, Light } = require("../src/controller");
 const { readState, watch } = require("../src/watch");
+const { ephemeralReason } = require("../src/guard");
 
 const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter") };
 const CONFIG = path.join(os.homedir(), ".vibeaudio", "light.json");
@@ -28,7 +29,14 @@ function loadDriver() {
   return DRIVERS[cfg.driver] ? DRIVERS[cfg.driver].create(cfg.options) : die(`unknown driver "${cfg.driver}". Run: vibeaudio-light init`);
 }
 
+// A cache copy is evicted eventually, and a login service would then point at nothing.
+const requireInstalled = () => {
+  const why = ephemeralReason();
+  if (why) die(`running from the ${why}. Install it first: npm i -g vibeaudio-light`);
+};
+
 async function init(args) {
+  requireInstalled();
   const i = args.indexOf("--driver");
   const id = i >= 0 ? args[i + 1] : "shortcuts";
   const mod = DRIVERS[id];
@@ -37,7 +45,7 @@ async function init(args) {
   const options = await mod.init(args).catch((e) => die(e.message));
   fs.mkdirSync(path.dirname(CONFIG), { recursive: true });
   fs.writeFileSync(CONFIG, JSON.stringify({ driver: id, options }, null, 2) + "\n");
-  console.log(`Saved driver "${id}"${mod.experimental ? " (experimental)" : ""}. Try: vibeaudio-light test`);
+  console.log(`Saved driver "${id}"${mod.experimental ? " (experimental)" : ""}. Try: vibeaudio-light test\nReach: ${mod.reach}`);
 }
 
 async function test() {
@@ -53,6 +61,7 @@ async function test() {
 }
 
 async function start() {
+  requireInstalled();
   const driver = loadDriver();
   const first = await readState().catch((e) => die(e.message));
   const light = new Light(driver, { log: (m) => console.error(`vibeaudio-light: ${m}`) });

@@ -36,4 +36,7 @@ async function init(args, exec = run) {
   return {};
 }
 
-module.exports = { create, init, name, platforms: ["darwin"] };
+module.exports = {
+  create, init, name, platforms: ["darwin"],
+  reach: "macOS only; the Mac must be in Bluetooth range of the bulb, or a home hub must relay."
+};

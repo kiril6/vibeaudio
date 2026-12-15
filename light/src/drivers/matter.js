@@ -109,4 +109,5 @@ async function init(args, open = connect) {
   }
 }
 
-module.exports = { create, init, connect, hueSat, level, COLORS, platforms: ["darwin", "linux", "win32"], experimental: true };
+module.exports = { create, init, connect, hueSat, level, COLORS, platforms: ["darwin", "linux", "win32"], experimental: true,
+  reach: "same LAN as the bulb (Wi-Fi, or Thread with a border router); matter-server must be running; Node 22.13+." };

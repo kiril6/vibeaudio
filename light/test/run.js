@@ -156,5 +156,14 @@ const slowDriver = (ms) => {
     await assert.rejects(matter.connect("ws://x", null), /Node 22/);
   }
 
+  // the install guard
+  {
+    const { ephemeralReason } = require("../src/guard");
+    const sep = require("path").sep;
+    assert.strictEqual(ephemeralReason(["", "home", ".npm", "_npx", "ab", "node_modules", "x.js"].join(sep)), "npx");
+    assert.strictEqual(ephemeralReason(["", "usr", "lib", "node_modules", "x.js"].join(sep)), null);
+    for (const d of [shortcuts, matter]) assert.ok(d.reach, "every driver says what reach it needs");
+  }
+
   console.log("vibeaudio-light: all passed");
 })().catch((e) => { console.error(e); process.exit(1); });
