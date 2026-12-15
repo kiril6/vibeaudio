@@ -1,0 +1,32 @@
+"use strict";
+const { execFile } = require("child_process");
+const { STATES } = require("../controller");
+
+const name = (state) => `vibe-${state}`;
+// A Bluetooth bulb can take 5-10 s per change; leave room before giving up.
+const RUN_TIMEOUT_MS = 60000;
+
+const run = (args) =>
+  new Promise((resolve, reject) =>
+    execFile("shortcuts", args, { timeout: RUN_TIMEOUT_MS }, (err, out, errOut) =>
+      err ? reject(new Error((errOut || err.message).trim())) : resolve(out)
+    )
+  );
+
+/**
+ * macOS Shortcuts: one shortcut per state, named vibe-<state>, each made with
+ * the Control Home action. Reaches anything in Apple Home. `exec` is injectable.
+ */
+function create({ exec = run } = {}) {
+  return {
+    setState: (state) => exec(["run", name(state)]),
+    close: async () => {},
+    /** The state shortcuts that do not exist yet. */
+    async missing() {
+      const have = new Set((await exec(["list"])).split("\n").map((l) => l.trim()));
+      return STATES.map(name).filter((n) => !have.has(n));
+    }
+  };
+}
+
+module.exports = { create, name, platforms: ["darwin"] };
