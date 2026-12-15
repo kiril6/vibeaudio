@@ -6,11 +6,12 @@ const path = require("path");
 const { STATES, Light } = require("../src/controller");
 const { readState, watch } = require("../src/watch");
 
-const DRIVERS = { shortcuts: require("../src/drivers/shortcuts") };
+const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter") };
 const CONFIG = path.join(os.homedir(), ".vibeaudio", "light.json");
 const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bulb.
 
-  vibeaudio-light init [--driver shortcuts]   choose a driver and check it works
+  vibeaudio-light init [--driver shortcuts|matter]   choose a driver and check it works
+      matter: init --driver matter --code <sharing code> | --node <id> [--url ws://...] [--endpoint 1] [--brightness 100]
   vibeaudio-light test                        cycle the bulb through every state
   vibeaudio-light start                       follow \`vibe --events\` (needs vibe --install-hooks)
 
@@ -24,7 +25,7 @@ const die = (msg) => {
 function loadDriver() {
   let cfg;
   try { cfg = JSON.parse(fs.readFileSync(CONFIG, "utf8")); } catch (e) { die("no driver chosen yet. Run: vibeaudio-light init"); }
-  return DRIVERS[cfg.driver] ? DRIVERS[cfg.driver].create() : die(`unknown driver "${cfg.driver}". Run: vibeaudio-light init`);
+  return DRIVERS[cfg.driver] ? DRIVERS[cfg.driver].create(cfg.options) : die(`unknown driver "${cfg.driver}". Run: vibeaudio-light init`);
 }
 
 async function init(args) {
@@ -33,13 +34,10 @@ async function init(args) {
   const mod = DRIVERS[id];
   if (!mod) die(`unknown driver "${id}" (have: ${Object.keys(DRIVERS).join(", ")})`);
   if (!mod.platforms.includes(process.platform)) die(`the ${id} driver runs on ${mod.platforms.join(", ")} only`);
-  const missing = await mod.create().missing().catch((e) => die(`could not list shortcuts: ${e.message}`));
-  if (missing.length) {
-    die(`create these shortcuts in the Shortcuts app (Control Home action, one colour each), then run init again:\n  ${missing.join("\n  ")}`);
-  }
+  const options = await mod.init(args).catch((e) => die(e.message));
   fs.mkdirSync(path.dirname(CONFIG), { recursive: true });
-  fs.writeFileSync(CONFIG, JSON.stringify({ driver: id }, null, 2) + "\n");
-  console.log(`Saved driver "${id}". Try: vibeaudio-light test`);
+  fs.writeFileSync(CONFIG, JSON.stringify({ driver: id, options }, null, 2) + "\n");
+  console.log(`Saved driver "${id}"${mod.experimental ? " (experimental)" : ""}. Try: vibeaudio-light test`);
 }
 
 async function test() {

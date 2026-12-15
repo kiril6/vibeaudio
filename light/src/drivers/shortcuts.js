@@ -29,4 +29,11 @@ function create({ exec = run } = {}) {
   };
 }
 
-module.exports = { create, name, platforms: ["darwin"] };
+/** `init`: the six shortcuts must exist. */
+async function init(args, exec = run) {
+  const missing = await create({ exec }).missing().catch((e) => { throw new Error(`could not list shortcuts: ${e.message}`); });
+  if (missing.length) throw new Error(`create these shortcuts in the Shortcuts app (Control Home action, one colour each), then run init again:\n  ${missing.join("\n  ")}`);
+  return {};
+}
+
+module.exports = { create, init, name, platforms: ["darwin"] };

@@ -5,6 +5,7 @@ const { PassThrough } = require("stream");
 const { mapEvent, Light } = require("../src/controller");
 const { watch } = require("../src/watch");
 const shortcuts = require("../src/drivers/shortcuts");
+const matter = require("../src/drivers/matter");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, ms = 2000) => {
@@ -114,6 +115,45 @@ const slowDriver = (ms) => {
     await d.setState("waiting");
     assert.deepStrictEqual(seen[0], ["run", "vibe-waiting"]);
     assert.deepStrictEqual(await d.missing(), ["vibe-working", "vibe-waiting", "vibe-stuck", "vibe-failed"]);
+  }
+
+  // matter: colours, commands, the wire protocol, init
+  {
+    assert.deepStrictEqual(matter.hueSat("#00C83C"), { hue: 97, saturation: 254 }, "green: 138 degrees of 360");
+    assert.deepStrictEqual(matter.hueSat("#DC2626").hue, 0, "red");
+    assert.strictEqual(matter.level(100), 254);
+    assert.strictEqual(matter.level(0), 1, "never below 1: level 0 is not a brightness");
+    const sent = [];
+    const fake = async () => ({ command: async (c, a) => (sent.push([c, a]), c === "commission_with_code" ? 7 : []), close: () => sent.push("closed") });
+    const d = matter.create({ node: 7, brightness: 50 }, fake);
+    await d.setState("waiting");
+    assert.deepStrictEqual(sent.map((x) => [x[1]?.cluster_id, x[1]?.command_name]), [[8, "moveToLevelWithOnOff"], [768, "moveToHueAndSaturation"], [undefined, undefined]]);
+    assert.strictEqual(sent[0][1].payload.level, 127);
+    assert.strictEqual(sent[0][1].node_id, 7);
+    sent.length = 0;
+    await d.setState("idle");
+    assert.deepStrictEqual([sent[0][1].cluster_id, sent[0][1].command_name, sent[1]], [6, "off", "closed"], "idle is off, and the socket is closed");
+    await assert.rejects(matter.create({}, fake).setState("working"), /no Matter node/);
+    sent.length = 0;
+    assert.deepStrictEqual(await matter.init(["--code", " 1234 "], fake), { url: "ws://127.0.0.1:5580/ws", node: 7, endpoint: 1, brightness: 100 });
+    assert.strictEqual(sent[0][1].code, "1234");
+    await assert.rejects(matter.init([], async () => ({ command: async () => [{ node_id: 3 }], close() {} })), /--code.*Nodes: 3/);
+
+    // the wire: ready on server_info, replies matched by id, an error reply rejects
+    class FakeWS {
+      constructor() { setTimeout(() => this.onmessage({ data: JSON.stringify({ fabric_id: 1 }) }), 1); }
+      send(m) {
+        const { message_id, command } = JSON.parse(m);
+        const reply = command === "bad" ? { message_id, error_code: 9, details: "nope" } : { message_id, result: command };
+        setTimeout(() => this.onmessage({ data: JSON.stringify(reply) }), 1);
+      }
+      close() {}
+    }
+    const c = await matter.connect("ws://x", FakeWS);
+    assert.strictEqual(await c.command("get_nodes"), "get_nodes");
+    await assert.rejects(c.command("bad"), /nope/);
+    c.close();
+    await assert.rejects(matter.connect("ws://x", null), /Node 22/);
   }
 
   console.log("vibeaudio-light: all passed");
