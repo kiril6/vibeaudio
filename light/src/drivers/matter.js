@@ -1,8 +1,7 @@
 "use strict";
 const { STATES } = require("../controller");
 
-// Hues for the five lit states; idle turns the bulb off.
-const COLORS = { working: "#00C83C", waiting: "#DC2626", stuck: "#F59E0B", done: "#005AFF", failed: "#9333EA" };
+const { COLORS } = require("../colors");
 const DEFAULTS = { url: "ws://127.0.0.1:5580/ws", endpoint: 1, brightness: 100, transition: 3 };
 const TIMEOUT_MS = 10000;
 

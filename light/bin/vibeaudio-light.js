@@ -7,12 +7,25 @@ const { STATES, Light } = require("../src/controller");
 const { readState, watch } = require("../src/watch");
 const { ephemeralReason } = require("../src/guard");
 
-const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter") };
+const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter"),
+  nanoleaf: require("../src/drivers/nanoleaf"),
+  hue: require("../src/drivers/hue"),
+  govee: require("../src/drivers/govee"),
+  ble: require("../src/drivers/ble"),
+  "homekit-switch": require("../src/drivers/homekit-switch")
+};
 const CONFIG = path.join(os.homedir(), ".vibeaudio", "light.json");
 const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bulb.
 
-  vibeaudio-light init [--driver shortcuts|matter]   choose a driver and check it works
-      matter: init --driver matter --code <sharing code> | --node <id> [--url ws://...] [--endpoint 1] [--brightness 100]
+  vibeaudio-light init [--driver <name>]   choose a driver and check it works
+      shortcuts                    (default) macOS Shortcuts, anything in Apple Home
+      matter    --code <sharing code> | --node <id> [--url ws://...] [--endpoint 1]
+      nanoleaf  --host <ip> [--token <t>]        hold power 5-7 s first for a token
+      hue       --bridge <ip> [--user <u>] [--light <id>]   press the link button first
+      govee     [--ip <ip>]                      scans the LAN without --ip
+      ble       --scan | --id <id> [--kind elk|triones]
+      homekit-switch                             virtual switches per state
+      all take [--brightness 1-100]
   vibeaudio-light test                        cycle the bulb through every state
   vibeaudio-light start                       follow \`vibe --events\` (needs vibe --install-hooks)
 
