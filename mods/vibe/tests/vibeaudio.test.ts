@@ -541,6 +541,18 @@ test('nothing outdated, no update panel', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: 'UPDATE' })).toBeUndefined()
 })
 
+test('a version check that lands after the pane opened still draws the update panel', async ($, on) => {
+  // The first --versions answers from a stale check and starts a new one.
+  const opts: Setup = { versions: { cli: '0.1.0', latest: '0.1.0', mod: '0.1.0', cliOutdated: false, modOutdated: false } }
+  const s = await boot($, on, opts)
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: 'UPDATE' })).toBeUndefined()
+  opts.versions = { cli: '0.1.0', latest: '0.2.0', mod: '0.1.0', cliOutdated: true, modOutdated: true }
+  await s.clock.advance(3000)
+  expect(await ui.find({ type: 'Text', text: 'vibe 0.1.0 is behind 0.2.0' })).toBeDefined()
+})
+
 test('a CLI too old for --versions is offered an update', async ($, on) => {
   await boot($, on, { versions: 'old' })
   await run($, '')

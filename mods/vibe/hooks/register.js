@@ -26,6 +26,7 @@ let others = []
 let why = '' // `vibe --why`: the CLI's one-line answer to why it is playing or silent
 let stuck = false // this session is `stuck` in `vibe --state` (failing tool calls); read with the band on
 const POLL_MS = 5000
+const RECHECK_MS = 3000
 const FRAME_MS = 600
 // This session's turn (turn.start / turn.complete), the last 7 days from
 // history.jsonl, and the equalizer's frame.
@@ -368,6 +369,10 @@ async function setStrip($, on) {
   return say($, on ? 'Band on' : 'Band off')
 }
 
+function anyOutdated() {
+  return Boolean(versions && (versions.cliOutdated || versions.modOutdated))
+}
+
 // A CLI too old to know --versions is itself the thing to update.
 async function readVersions($) {
   const r = await vibe($, ['--versions'], 5000)
@@ -511,6 +516,9 @@ async function runLine($, line) {
       // refresh() ran before the pane was up, so with the band off it skipped this.
       if (!strip) await readWhy($)
       await readVersions($)
+      // That call answers from the last daily check and may only have started a
+      // new one, so look again once it has had time to land.
+      if (!anyOutdated()) $.clock.after(RECHECK_MS, async () => { if (!updating && (await paneUp($))) await readVersions($) })
       return {}
     case 'status':
       await refresh($)
@@ -698,7 +706,7 @@ export function register(on) {
               : Text({ ...(pill.color ? { color: pill.color } : { dimColor: true }), bold: true, children: [pill.text.trim()] }),
           ],
         }),
-        ...(versions && (versions.cliOutdated || versions.modOutdated) ? [panel(Box, Text, 'UPDATE', INK.amber, [
+        ...(anyOutdated() ? [panel(Box, Text, 'UPDATE', INK.amber, [
           ...(versions.cliOutdated ? [Text({ children: ['vibe ' + (versions.cli ? versions.cli + ' is behind ' + versions.latest : 'is out of date')] })] : []),
           ...(versions.modOutdated ? [Text({ children: ['this mod ' + versions.mod + ' is behind'] })] : []),
           row([
