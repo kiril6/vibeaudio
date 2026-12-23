@@ -3,8 +3,12 @@ node_modules/
 *.log
 
 # Local agent settings and stray backups
-.claude/
+.claude/*
 .codex/
+# ...except the automation shared by every checkout
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
 *.bak
 *.tmp
 # scripts/gemini-extension.js output
