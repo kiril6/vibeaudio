@@ -1,6 +1,6 @@
 # vibeaudio-light
 
-Shows what your AI coding agents are doing on a smart bulb: a colour per state (`idle`, `working`, `waiting`, `stuck`, `done`, `failed`), so you can see which agent needs you without sound. A companion to [vibeaudio](../README.md): it follows `vibe --events`, so you only need `vibe --install-hooks`.
+Shows what your AI coding agents are doing on a smart bulb: a colour per state (`idle`, `working`, `waiting`, `stuck`, `done`, `failed`), so you can see which agent needs you without sound. A companion to [vibeaudio](https://github.com/kiril6/vibeaudio#readme): it follows `vibe --events`, so you only need `vibe --install-hooks`.
 
 **Status: one driver has run on a bulb: `nanoleaf-ble`, on one Nanoleaf Essentials A19 (NL45).** `shortcuts` is written; every other driver below is **experimental** and has not run on a device. Checked without a bulb: `matter` against a real `matter-server`, `homekit-switch` against real `hap-nodejs` (publish, update, unpublish; not paired), `govee` over real local UDP. `nanoleaf`, `hue` and `ble` were tested against fakes only, and their request formats are from memory and the cited projects' docs, not a device. This README records bulb, OS, Node and latency per driver once someone has run it.
 
@@ -15,7 +15,7 @@ npm i -g vibeaudio vibeaudio-light
 vibe --install-hooks
 ```
 
-`vibeaudio-light` is **not on npm yet**. Until it is, install it from a checkout of this repository, in `light/`: `npm pack`, then `npm i -g ./vibeaudio-light-0.1.0.tgz`. Not `npm link` or `npm i -g .`: they link to the checkout, from where Node does not find a globally installed Bluetooth or HomeKit module.
+For a version that is not on npm, install from a checkout of the repository, in `light/`: `npm pack`, then `npm i -g ./vibeaudio-light-0.1.0.tgz`. Not `npm link` or `npm i -g .`: they link to the checkout, from where Node does not find a globally installed Bluetooth or HomeKit module.
 
 Install globally, not through `npx`: a login service must not depend on an evictable cache.
 
@@ -109,7 +109,7 @@ vibeaudio-light test             # every colour in turn
 vibeaudio-light status           # what is set and what is showing (--json for scripts)
 ```
 
-They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](../README.md#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. `vibe --status`, `vibe --doctor` and `vibe --dashboard` show what the bulb is doing as well. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
+They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](https://github.com/kiril6/vibeaudio#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. `vibe --status`, `vibe --doctor` and `vibe --dashboard` show what the bulb is doing as well. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
 
 ## Behaviour
 
