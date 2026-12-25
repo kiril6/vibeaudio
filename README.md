@@ -194,11 +194,14 @@ Which AI companion would you like to launch?
   4. GitHub Copilot CLI   [✓ installed]
   5. Grok CLI             (not found in PATH)
   6. Cursor CLI           (not found in PATH)
-  7. Aider                (not found in PATH)
-  8. Ollama (Llama 3)     (not found in PATH)
-  9. Custom command...
-  10. 💡 Smart light...    (optional add-on: a bulb shows what your agents are doing)
-  11. ⚙️  Alerts & extras...
+  7. Qwen Code            (not found in PATH)
+  8. Windsurf             (not found in PATH)
+  9. Antigravity CLI      (not found in PATH)
+  10. Aider               (not found in PATH)
+  11. Ollama (Llama 3)    (not found in PATH)
+  12. Custom command...
+  13. 💡 Smart light...    (optional add-on: a bulb shows what your agents are doing)
+  14. ⚙️  Alerts & extras...
 
 Choose your sound vibe:
 ❯ 1. ☕ Lo-Fi Focus        — Warm Rhodes electric piano & Kalimba drops
@@ -208,8 +211,15 @@ Choose your sound vibe:
   5. 🎷 Midnight Jazz      — ii-V-I piano chords & walking upright bass
   6. 🎋 Zen Ambient        — Meditative singing bowls & floating celestial pads
   7. 🎹 Sparse Piano       — Single struck notes & long silences — Satie-ish
-  8. 🌫️ Deep Drone         — Held chord of soft tones — no melody at all
-  9. 🎲 Shuffle / Random   — Picks a surprise vibe each time
+  8. 🏠 House              — Soft four-on-the-floor & chord stabs
+  9. 🔁 Dub Techno         — Echoing chords over a muted pulse
+  10. 🌀 Shoegaze Pads     — Slow detuned washes, no drums
+  11. 🔔 Gamelan           — Interlocking bronze metallophones
+  12. 🎠 Music Box         — High, unhurried tines
+  13. 🌫️ Deep Drone        — Held chord of soft tones — no melody at all
+  14. 🌧️ Rain              — Soft rain on a roof — no melody at all
+  15. 🌊 Ocean             — A slow wave that swells and foams — no melody at all
+  16. 🎲 Shuffle / Random  — Picks a surprise vibe each time
 
 Choose your volume level:
 ❯ 1. ☕ Normal (40%)       — Balanced focus background [Default]
