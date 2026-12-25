@@ -1,6 +1,6 @@
 # `nanoleaf-ble`: Nanoleaf Essentials bulbs over Bluetooth, no server
 
-Status: **approved** on 2026-12-25. Nothing built, nothing run on a bulb. Step 1 is done: the bulb is an NL45 on firmware 3.0.2.
+Status: **approved** on 2026-12-25. No driver code yet. Step 1 is done: the bulb is an NL45 on firmware 3.0.2. Step 2 is half done: direct control works with the upstream library, Apple Home next to it is untested.
 Issue: [#127](https://github.com/kiril6/vibeaudio/issues/127). Builds on [#135](https://github.com/kiril6/vibeaudio/pull/135).
 
 ## Why
@@ -75,6 +75,7 @@ Each hardware step can stop or change the plan, so they come before the code tha
 1. **Scan. Done on 2026-12-25.** NL45 (HomeKit model, 8-digit code), firmware 3.0.2, hardware 2.3.5, about -55 dBm at the Mac. So the driver needs only the older, smaller protocol, and firmware 5 stays out. The same model and firmware is reported working upstream for three of four bulbs ([#41](https://github.com/jorgediez/ha-nanoleaf-ble/issues/41)); that reporter's bulbs also stopped responding in Google Home once connected over Bluetooth. Two earlier scans, before the bulb was switched on, found nothing.
    The bulb advertises as **not paired with HomeKit**, so Apple Home does not hold it at present, unlike what #127 assumes. The `shortcuts` fallback would need it added to Apple Home first.
 2. **Prove it with the upstream script.** `nanoleaf_cli.py` from ha-nanoleaf-ble, on the Mac: identify, pair, change colour, and time each change. Then add the bulb to Apple Home and check that both work. If direct control fails, stop and return to approach 3. If only the combination fails, that breaks a goal above, so the maintainer decides whether the driver is still worth building.
+   **Direct control: works, 2026-12-25.** Run from macOS with a short script on upstream's protocol library (not `nanoleaf_cli.py` itself). Connecting took 4.9 s the first time and 0.9 s the second; pairing took 2.5 s. Six colour changes over the open connection took 107-118 ms each, from sending to the bulb's reply, and the bulb reported the hue and saturation of `light/src/colors.js` back every time. That is one run of about 20 s: logging in again with the saved token, a long-held connection and range are untested, and the colours have not been confirmed by eye yet. **Apple Home next to it: not tested**, as the bulb is in no Apple Home.
 3. **Write the driver**, test-first, against a fake bulb that implements the other side of the handshake.
 4. **Run `init`, `test` and `start` on the bulb.** Record bulb, firmware, macOS, Node and latency in `light/README.md`.
 5. **Update** `light/README.md`, `CLAUDE.md` and #127, including the reversed decision.
