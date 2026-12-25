@@ -57,6 +57,7 @@ const AI_TOOLS = [
   { name: "Aider", cmd: ["aider"], check: "aider" },
   { name: "Ollama (Llama 3)", cmd: ["ollama", "run", "llama3"], check: "ollama" },
   { name: "Custom command...", cmd: null },
+  { name: "💡 Smart light...", cmd: null, light: true },
   { name: "⚙️  Alerts & extras...", cmd: null, settings: true }
 ];
 
@@ -412,6 +413,43 @@ async function promptSettings() {
   console.log("\n\x1b[32m✔ Saved.\x1b[0m Changes apply from your next prompt. Nothing was started.\n");
 }
 
+/** A command on this terminal, to its exit code. Ctrl+C is the child's to answer. */
+function runHere(cmd, args) {
+  const wait = () => {};
+  process.on("SIGINT", wait);
+  return new Promise((resolve) => {
+    // npm's global commands are .cmd files on Windows; every argument here is fixed.
+    const child = require("child_process").spawn(cmd, args, { stdio: "inherit", shell: process.platform === "win32" });
+    child.on("error", () => resolve(1));
+    child.on("close", (code) => resolve(code === null ? 1 : code));
+  }).finally(() => process.removeListener("SIGINT", wait));
+}
+
+/**
+ * The optional vibeaudio-light package: says what it is, installs it only on a
+ * yes, and hands over to its own menu. Resolves to an exit code.
+ */
+async function promptLight() {
+  if (!isInstalled("vibeaudio-light")) {
+    console.log(
+      "\x1b[1mvibeaudio-light\x1b[0m sets a smart bulb to what your agents are doing, so you can see it without sound:\n" +
+      "blue while they work, orange when one needs you, red when one is stuck, green when they finish.\n\n" +
+      "It is a separate, optional package. VibeAudio works the same without it.\n" +
+      "\x1b[90mNanoleaf Essentials bulbs work over Bluetooth. Hue, Govee, Matter, Apple Home and others are experimental.\x1b[0m\n"
+    );
+    const { id } = await selectMenu("Install it?", [
+      { id: "install", name: "Install it and set up the light", desc: "runs npm i -g vibeaudio-light" },
+      { id: "no", name: "Not now", desc: "nothing is installed" }
+    ], (item, num) => `${num}. ${item.name} \x1b[90m— ${item.desc}\x1b[0m`);
+    if (id === "no") return 0;
+    if ((await runHere("npm", ["i", "-g", "vibeaudio-light"])) !== 0 || !isInstalled("vibeaudio-light")) {
+      console.error("\x1b[31m[vibeaudio] vibeaudio-light was not installed.\x1b[0m npm's message is above. To try it yourself: npm i -g vibeaudio-light");
+      return 1;
+    }
+  }
+  return runHere("vibeaudio-light", []);
+}
+
 /**
  * `hooksInstalledFor` is asked about the tool the user picked, not about
  * Claude: the caller cannot know which tool that is until this menu runs, and
@@ -436,6 +474,7 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
     "Which AI companion would you like to launch?",
     toolsWithStatus,
     (item, num) => {
+      if (item.light) return `${num}. ${item.name} ${isInstalled("vibeaudio-light") ? "\x1b[32m[✓ installed]\x1b[0m" : "\x1b[90m(optional add-on: a bulb shows what your agents are doing)\x1b[0m"}`;
       const status = item.installed === true ? " \x1b[32m[✓ installed]\x1b[0m" : item.installed === false ? " \x1b[90m(not found in PATH)\x1b[0m" : "";
       return `${num}. ${item.name}${status}`;
     }
@@ -445,6 +484,7 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
     await promptSettings();
     return { settings: true };
   }
+  if (selectedTool.light) return { light: true };
 
   let finalCmd = selectedTool.cmd;
   if (!finalCmd) {
@@ -514,4 +554,4 @@ async function promptInteractive({ hooksInstalledFor = () => false } = {}) {
   };
 }
 
-module.exports = { promptInteractive, selectMenu, promptSettings, tokenizeCommand, isInstalled, hookTargetOf, playPreview, stopPreview, AI_TOOLS };
+module.exports = { promptInteractive, selectMenu, promptSettings, promptLight, tokenizeCommand, isInstalled, hookTargetOf, playPreview, stopPreview, AI_TOOLS };

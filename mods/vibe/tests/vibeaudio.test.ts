@@ -18,7 +18,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
 } as const
 
-type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown; checks?: unknown[] }
+type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown; checks?: unknown[]; light?: Record<string, unknown> }
 
 // Answers everything the mod asks Claude Code for, and records what it did.
 async function boot($: any, on: any, opts: Setup = {}) {
@@ -26,6 +26,7 @@ async function boot($: any, on: any, opts: Setup = {}) {
   const toasts: string[] = []
   const files = opts.files ?? {}
   const whys: number[] = []
+  const lit: string[][] = []
   const panes: { id: string }[] = []
   const clock = mock.clock(on)
   on('turn.start', () => ({ turnId: 't1' }))
@@ -52,6 +53,16 @@ async function boot($: any, on: any, opts: Setup = {}) {
   on('session.usage', () => ({ value: opts.usage ?? { startedAt: 0, context: {}, rateLimits: [] } }))
   on('session.cwd', () => ({ value: opts.cwd ?? '/work' }))
   on('process.run', ($: any, e: any) => {
+    // The optional bulb: not installed unless a test says so.
+    if (e.argv[0] === 'vibeaudio-light') {
+      lit.push(e.argv.slice(1))
+      if (!opts.light) return { deny: 'spawn vibeaudio-light ENOENT' }
+      if (e.argv[1] === 'status') return { value: { exitCode: 0, stdout: JSON.stringify({ v: 1, ...opts.light }), stderr: '' } }
+      if (e.argv[1] === 'brightness') opts.light.brightness = Number(e.argv[2])
+      if (e.argv[1] === 'on' || e.argv[1] === 'off') opts.light.on = e.argv[1] === 'on'
+      if (e.argv[1] === 'test' && !opts.light.running) return { value: { exitCode: 1, stdout: '', stderr: 'vibeaudio-light: the light is not running. Start it in a terminal: vibeaudio-light start\n' } }
+      return { value: { exitCode: 0, stdout: 'light said ' + e.argv.slice(1).join(' ') + '\n', stderr: '' } }
+    }
     if (e.argv.includes('--state')) return { value: { exitCode: 0, stdout: JSON.stringify(opts.state ?? { v: 1, status: 'idle', sessions: [] }), stderr: '' } }
     if (e.argv.includes('--why')) whys.push(1)
     if (e.argv.includes('--why')) return { value: { exitCode: 0, stdout: (opts.why ?? '') + '\n', stderr: '' } }
@@ -65,7 +76,7 @@ async function boot($: any, on: any, opts: Setup = {}) {
     return opts.failRun ? { deny: 'spawn vibe ENOENT' } : { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  return { ran, toasts, saved, seen, whys, clock }
+  return { ran, toasts, saved, seen, whys, lit, clock }
 }
 
 const run = ($: any, args: string) => $.command.run({ command: 'vibeaudio', args })
@@ -318,6 +329,7 @@ test('with the band off and no pane, --why is never spawned', async ($, on) => {
   const s = await boot($, on)
   await s.clock.advance(65000)
   expect(s.whys.length).toBe(0)
+  expect(s.lit).toEqual([])
 })
 
 test('opening the pane with the band off reads --why, and the refresh keeps it while it is up', async ($, on) => {
@@ -546,4 +558,74 @@ test('a CLI too old for --versions is offered an update', async ($, on) => {
   await run($, '')
   const ui = await $.ui.mount({ ...PANE })
   expect(await ui.find({ type: 'Text', text: 'vibe is out of date' })).toBeDefined()
+})
+
+const BULB = { driver: 'nanoleaf-ble', brightness: 60, on: true, running: true, shown: 'waiting', error: null }
+
+test('without vibeaudio-light there is no Light card, and it is asked once per opening', async ($, on) => {
+  const s = await boot($, on)
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: 'LIGHT' })).toBeUndefined()
+  await s.clock.advance(65000)
+  expect(s.lit).toEqual([['status', '--json']])
+})
+
+test('the Light card shows the bulb and its buttons run vibeaudio-light', async ($, on) => {
+  const s = await boot($, on, { light: { ...BULB } })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: /orange . needs you/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '60%' })).toBeDefined()
+  await ui.press({ key: 'light-down' })
+  await ui.press({ key: 'light-up' })
+  await ui.press({ key: 'light-power' })
+  await ui.press({ key: 'light-power' })
+  await ui.press({ key: 'light-test' })
+  expect(s.lit.filter((a) => a[0] !== 'status')).toEqual([['brightness', '50'], ['brightness', '60'], ['off'], ['on'], ['test', '--running']])
+  expect(s.toasts[0]).toBe('light said brightness 50')
+  expect(s.ran).toEqual([])
+})
+
+test('the Light card follows the bulb while the pane is up', async ($, on) => {
+  const bulb = { ...BULB }
+  const s = await boot($, on, { light: bulb })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  bulb.shown = 'done'
+  await s.clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: /green . finished/ })).toBeDefined()
+})
+
+test('a light that is not running says how to start it, and one without brightness has no - and +', async ($, on) => {
+  const s = await boot($, on, { light: { ...BULB, driver: 'shortcuts', brightness: null, running: false, shown: null } })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE })
+  expect(await ui.find({ type: 'Text', text: /vibeaudio-light start/ })).toBeDefined()
+  expect(await ui.find({ key: 'light-up' })).toBeUndefined()
+  await ui.press({ key: 'light-test' })
+  expect(s.toasts).toEqual(['the light is not running. Start it in a terminal: vibeaudio-light start'])
+})
+
+test('light takes 1-100, on, off and test, and nothing else', async ($, on) => {
+  const s = await boot($, on, { light: { ...BULB } })
+  for (const a of ['light 60', 'light on', 'light off', 'light test']) await run($, a)
+  expect(s.lit.filter((a) => a[0] !== 'status')).toEqual([['brightness', '60'], ['on'], ['off'], ['test', '--running']])
+  const n = s.lit.length
+  for (const a of ['light', 'light 0', 'light 101', 'light --stop', 'light init']) await run($, a)
+  expect(s.lit.length).toBe(n)
+  expect(s.toasts[s.toasts.length - 1]).toBe('Usage: /vibeaudio light <1-100>|on|off|test')
+})
+
+test('the Light card draws on the Desktop app, lit and switched off', async ($, on) => {
+  const bulb = { ...BULB }
+  const s = await boot($, on, { light: bulb })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /orange . needs you/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', color: '#FF7A00' })).toBeDefined()
+  expect((await ui.find({ key: 'light-up' }))?.props.label).toBe('Light +')
+  bulb.on = false
+  await s.clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: /switched off/ })).toBeDefined()
 })

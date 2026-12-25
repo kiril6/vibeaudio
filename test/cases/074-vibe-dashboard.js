@@ -70,6 +70,49 @@ const { assert, path, TEST_DIR } = require("../helpers");
       hooks.emitEvent("waiting", "live", "/work/live", { tool: "Bash" });
       await waitFor("an event written after connecting is streamed", () => got.some((m) => m.name === "event" && m.data.session === "live"));
       await waitFor("and followed by a fresh state", () => got.filter((m) => m.name === "state").length >= 2);
+
+      // The optional light: no row unless it is installed, then what its running `start` reports, and never its token.
+      const fs = require("fs");
+      const { lightState, LIGHTS } = require("../../src/light");
+      assert.deepStrictEqual(LIGHTS, require("../../light/src/colors").COLORS, "the bulb's own colours");
+      const dir = path.join(require("os").homedir(), ".vibeaudio");
+      const status = path.join(dir, "light-status.json");
+      const lights = () => got.filter((m) => m.name === "light").map((m) => m.data);
+      const report = (o) => fs.writeFileSync(status, JSON.stringify({ pid: 1, at: Date.now(), shown: "waiting", error: null, brightness: 70, on: true, ...o }));
+      await waitFor("the light is sent on connect", () => lights().length === 1);
+      if (process.platform !== "win32") {
+        const CLI = path.join(TEST_DIR, "..", "bin", "vibeaudio.js");
+        const bin = fs.mkdtempSync(path.join(require("os").tmpdir(), "vibe-light-bin-"));
+        const realPath = process.env.PATH;
+        const cli = (flag) => require("child_process").spawnSync(process.execPath, [CLI, flag], { env: { ...process.env, VIBE_NO_UPDATE_CHECK: "1" }, encoding: "utf8", timeout: 60000, killSignal: "SIGKILL" }).stdout.replace(/\x1b\[\d+m/g, "");
+        try {
+          process.env.PATH = `${bin}:/usr/bin:/bin`;
+          fs.writeFileSync(path.join(dir, "light.json"), '{"driver":"x","options":{"token":"SECRET"}}');
+          assert.strictEqual(lightState(), null, "a leftover setup without the package is not mentioned");
+          assert.ok(!/Light/.test(cli("--status")));
+          fs.writeFileSync(path.join(bin, "vibeaudio-light"), "#!/bin/sh\n", { mode: 0o755 });
+          await waitFor("installed and set up", () => lights().some((l) => l && l.text === "not running" && l.more === "vibeaudio-light start" && l.color === null));
+          assert.match(cli("--status"), /\nLight\n  not running — vibeaudio-light start\n/);
+          report({});
+          await waitFor("running", () => lights().some((l) => l && l.text === "waiting" && l.more === "70%" && l.color === LIGHTS.waiting));
+          assert.match(cli("--status"), /\nLight\n  waiting  70%\n/);
+          assert.match(cli("--doctor"), /Smart light.*running, waiting/);
+          report({ error: "SECRET" });
+          assert.match(cli("--doctor"), /Smart light.*cannot reach the bulb/);
+          report({ at: Date.now() - 60000 });
+          assert.deepStrictEqual(lightState(), { running: false, setUp: true }, "a report that old is from a dead one");
+          fs.rmSync(status);
+          fs.rmSync(path.join(dir, "light.json"));
+          assert.match(cli("--status"), /installed, not set up — vibeaudio-light init/);
+        } finally {
+          process.env.PATH = realPath;
+          fs.rmSync(bin, { recursive: true, force: true });
+        }
+      }
+      report({ shown: "<b>", error: "SECRET", brightness: "x" });
+      assert.deepStrictEqual(lightState(), { running: true, reachable: false, on: true, shown: null, brightness: null }, "only known values get out");
+      assert.ok(!JSON.stringify(got).includes("SECRET"));
+      fs.rmSync(status);
       stream.destroy();
     } finally {
       await new Promise((r) => server.close(r));

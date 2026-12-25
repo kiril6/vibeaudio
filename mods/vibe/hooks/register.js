@@ -12,7 +12,7 @@ const GENRES = ['lofi', 'synthwave', '8bit', 'electronic', 'jazz', 'zen', 'piano
 const DEFAULT_MUTE_MINUTES = 60
 const REFRESH_MS = 30000
 const NO_VIBE = 'could not run vibe - install it with: npm i -g vibeaudio'
-const HELP = 'Usage: /vibeaudio [mute [min] | unmute | genre <name> | volume <5-100> | music on|off | speak off|auto|always | notify on|off | calls on|off | announce on|off | preview | card [days] | doctor | band on|off | usage on|off | test | stop | status | help]'
+const HELP = 'Usage: /vibeaudio [mute [min] | unmute | genre <name> | volume <5-100> | music on|off | speak off|auto|always | notify on|off | calls on|off | announce on|off | preview | card [days] | doctor | band on|off | usage on|off | light <1-100>|on|off|test | test | stop | status | help]'
 const HELP_HERE = 'Add "here" to save for this project only: /vibeaudio genre jazz here'
 
 // What the pane and the band draw, refreshed from the two files.
@@ -60,6 +60,19 @@ const MARK = { ok: '\u2714', warn: '!', fail: '\u2718' }
 // `vibe --versions`, read when the pane opens; the Update panel draws only when something is behind.
 let versions = null
 let updating = false
+
+// `vibeaudio-light status --json`, the optional smart bulb: null hides its card.
+let light = null
+const LIGHT_HELP = 'Usage: /vibeaudio light <1-100>|on|off|test'
+// Colours as in light/src/colors.js (a root test checks them).
+const LIGHTS = {
+  idle: { text: 'off \u00b7 nothing running' },
+  working: { color: '#0096FF', text: 'blue \u00b7 working' },
+  waiting: { color: '#FF7A00', text: 'orange \u00b7 needs you' },
+  stuck: { color: '#DC2626', text: 'red \u00b7 stuck' },
+  done: { color: '#00C83C', text: 'green \u00b7 finished' },
+  failed: { color: '#9333EA', text: 'violet \u00b7 failed' },
+}
 
 // The site's design tokens (docs/index.html :root), in three strengths: the
 // site's own neon for a dark theme, a deeper set for a light one, and a middle
@@ -326,6 +339,7 @@ async function paneUp($) {
 // Other agents on this machine, and whether this session is stuck, from one
 // `vibe --state`; only polled while the band is on.
 async function pollOthers($) {
+  if (light && (await paneUp($))) await readLight($)
   if (!strip) return
   await readWhy($)
   const r = await vibe($, ['--state'], 5000)
@@ -346,6 +360,42 @@ async function pollOthers($) {
     stuck = mineStuck
     $.ui.invalidate('ui.render')
   }
+}
+
+// A failed read keeps the last answer; opening the pane clears it first, so
+// without the light installed this is one spawn per opening and nothing after.
+async function readLight($) {
+  try {
+    const r = await $.process.run(['vibeaudio-light', 'status', '--json'], { timeoutMs: 5000 })
+    const next = JSON.parse(r.stdout)
+    if (r.exitCode !== 0 || next.v !== 1 || JSON.stringify(next) === JSON.stringify(light)) return
+    light = next
+    $.ui.invalidate('ui.render')
+  } catch (err) {
+    // not installed, or an older one
+  }
+}
+
+// Only saves settings and asks: a running `vibeaudio-light start` does the rest.
+// Nothing here may open the bulb, since macOS kills Bluetooth started from Claude Code.
+async function changeLight($, argv) {
+  let text
+  try {
+    const r = await $.process.run(['vibeaudio-light', ...argv], { timeoutMs: 10000 })
+    text = firstLine(r.exitCode === 0 ? r.stdout : r.stderr).replace(/^vibeaudio-light: /, '') || 'vibeaudio-light exited with ' + r.exitCode
+  } catch (err) {
+    return say($, 'could not run vibeaudio-light - is it installed?')
+  }
+  await readLight($)
+  return say($, text)
+}
+
+// What the bulb shows, as { text, color }.
+function lightLine() {
+  if (!light.running) return { text: 'not running \u00b7 in a terminal: vibeaudio-light start' }
+  if (light.error) return { text: 'cannot reach the bulb: ' + light.error, color: INK.amber }
+  if (!light.on) return { text: 'switched off \u00b7 stays dark until you turn it on' }
+  return Object.hasOwn(LIGHTS, light.shown) ? LIGHTS[light.shown] : { text: 'connecting' }
 }
 
 async function setUsage($, on) {
@@ -510,6 +560,8 @@ async function runLine($, line) {
       await $.ui.open({ id: PANE, title: 'VibeAudio', focus: true, closeOnEscape: true })
       // refresh() ran before the pane was up, so with the band off it skipped this.
       if (!strip) await readWhy($)
+      light = null
+      await readLight($)
       await readVersions($)
       return {}
     case 'status':
@@ -565,6 +617,11 @@ async function runLine($, line) {
     case 'usage':
       if (arg !== 'on' && arg !== 'off') return say($, 'Usage: /vibeaudio usage on|off')
       return setUsage($, arg === 'on')
+    case 'light':
+      if (['on', 'off'].includes(arg)) return changeLight($, [arg])
+      if (arg === 'test') return changeLight($, ['test', '--running'])
+      if (INT.test(arg || '') && Number(arg) >= 1 && Number(arg) <= 100) return changeLight($, ['brightness', String(Number(arg))])
+      return say($, LIGHT_HELP)
     case 'test': {
       const r = await vibe($, ['--announce', 'VibeAudio test'])
       return say($, r.ok ? 'Test signal sent' : r.message)
@@ -585,7 +642,7 @@ export function register(on) {
       await $.command.register({
         name: 'vibeaudio',
         description: 'Control VibeAudio: mute, genre, volume, music, speech, share card',
-        argumentHint: '[mute | unmute | genre <name> | volume <n> | card | band on|off | usage on|off | announce on|off | preview | help ...]',
+        argumentHint: '[mute | unmute | genre <name> | volume <n> | card | band on|off | usage on|off | announce on|off | light <n>|on|off | preview | help ...]',
         immediate: true,
       })
     } catch (err) {
@@ -751,6 +808,26 @@ export function register(on) {
             Button({ key: 'calls', label: 'Calls: ' + (view.calls ? 'quiet' : 'off') + ' (l)', hotkey: 'l', onPress: run([view.calls ? '--no-mute-on-calls' : '--mute-on-calls'], 'Quiet on calls: ' + (view.calls ? 'off' : 'on')) }),
           ]),
         ]),
+        ...(light ? [panel(Box, Text, 'LIGHT', INK.pink, [
+          Text({ wrap: 'truncate-end', children: [Text({ ...(lightLine().color ? { color: lightLine().color } : { dimColor: true }), children: ['\u25cf '] }), lightLine().text, ...(light.running && light.on && !light.error ? [Text({ dimColor: true, children: ['   following your agents'] })] : [])] }),
+          ...(light.brightness === null ? [] : [Box({
+            flexDirection: 'row',
+            columnGap: 2,
+            children: [
+              Text({ children: ['Brightness'] }),
+              Text({ color: INK.cyan, children: ['\u2588'.repeat(Math.round(light.brightness / 10)) + '\u2591'.repeat(10 - Math.round(light.brightness / 10))] }),
+              Text({ children: [light.brightness + '%'] }),
+            ],
+          })]),
+          row([
+            ...(light.brightness === null ? [] : [
+              Button({ key: 'light-down', label: 'Light - (h)', hotkey: 'h', onPress: async () => { await runLine($, 'light ' + Math.max(5, light.brightness - 10)) } }),
+              Button({ key: 'light-up', label: 'Light + (j)', hotkey: 'j', onPress: async () => { await runLine($, 'light ' + Math.min(100, light.brightness + 10)) } }),
+            ]),
+            Button({ key: 'light-power', label: 'Light ' + (light.on ? 'off' : 'on') + ' (i)', hotkey: 'i', onPress: async () => { await runLine($, 'light ' + (light.on ? 'off' : 'on')) } }),
+            Button({ key: 'light-test', label: 'Test colours (w)', hotkey: 'w', onPress: async () => { await runLine($, 'light test') } }),
+          ]),
+        ])] : []),
         panel(Box, Text, 'SHARE', INK.amber, [
           Text({ dimColor: true, children: ['last 7 days: ' + week] }),
           ...(stats && stats.turns ? [Text({ color: INK.amber, children: [sparkline(stats.days)] })] : []),

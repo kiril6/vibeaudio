@@ -1,7 +1,7 @@
 "use strict";
 const { spawn, execFile } = require("child_process");
 const readline = require("readline");
-const { mapEvent } = require("./controller");
+const { mapEvent, flashFor } = require("./controller");
 
 // The npm shim is vibe.cmd on Windows, which spawn() only finds through a shell.
 const VIBE = process.env.VIBE_LIGHT_VIBE || "vibe";
@@ -38,7 +38,9 @@ function watch(light, { spawnFn = spawnVibe, stateFn = readState, restartMs = 20
   const run = () => {
     child = spawnFn(["--events"]);
     readline.createInterface({ input: child.stdout }).on("line", (line) => {
-      try { light.event(mapEvent(JSON.parse(line))); } catch (e) { /* a torn line is not worth the stream */ }
+      let e;
+      try { e = JSON.parse(line); } catch (err) { return; } // a torn line is not worth the stream
+      light.event(mapEvent(e), flashFor(e));
     });
     child.on("error", (e) => log(`vibe --events: ${e.message}`));
     child.on("close", () => {

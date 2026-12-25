@@ -5,7 +5,12 @@
   "bin": { "vibeaudio-light": "bin/vibeaudio-light.js" },
   "scripts": { "test": "node test/run.js" },
   "engines": { "node": ">=18.0.0" },
-  "files": ["bin/", "src/", "README.md"],
+  "files": ["bin/", "src/", "README.md", "LICENSE"],
+  "author": "Kiril Delovski",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/kiril6/vibeaudio.git", "directory": "light" },
+  "homepage": "https://github.com/kiril6/vibeaudio/tree/main/light#readme",
+  "bugs": { "url": "https://github.com/kiril6/vibeaudio/issues" },
+  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
   "keywords": ["vibeaudio", "smart-bulb", "ai-agent", "claude-code", "nanoleaf", "homekit"]
 }

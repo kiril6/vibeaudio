@@ -18,6 +18,11 @@ const KINDS = {
   }
 };
 
+// macOS ends such a process without a word, so this has to be said before it can happen.
+const NOTE = process.platform === "darwin"
+  ? "This uses Bluetooth. If macOS asks, allow it for your terminal. If this ends here without a message, your terminal app may not use Bluetooth: run it from another one."
+  : "This uses Bluetooth.";
+
 function loadNoble() {
   for (const name of ["@abandonware/noble", "@stoprocent/noble"]) {
     try { return require(name); } catch (_) { /* try the next */ }
@@ -25,8 +30,8 @@ function loadNoble() {
   throw new Error("the ble driver needs the native module noble: npm i -g @abandonware/noble (or @stoprocent/noble)");
 }
 
-/** Scan for `ms`, resolving with the first peripheral `want` accepts (or all seen, when want is omitted). */
-async function find(noble, want, ms = 10000) {
+/** Scan for `ms`, resolving with the first peripheral `want` accepts (or all seen, when want is omitted). `repeats` reports a bulb again when it advertises more. */
+async function find(noble, want, ms = 10000, repeats = false) {
   if (noble.state !== "poweredOn") {
     await new Promise((res, rej) => {
       const t = setTimeout(() => rej(new Error("Bluetooth is not powered on (or not permitted for this process)")), 10000);
@@ -51,14 +56,14 @@ async function find(noble, want, ms = 10000) {
       }
     }
     noble.on("discover", onDiscover);
-    noble.startScanningAsync([], false).catch(reject);
+    noble.startScanningAsync([], repeats).catch(reject);
   });
 }
 
 /** ELK-BLEDOM and Triones over Bluetooth LE. `nobleFn` is injectable. */
 function create({ kind = "elk", id, brightness = 100 } = {}, nobleFn = loadNoble) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       const k = KINDS[kind];
       if (!k) throw new Error(`unknown ble kind "${kind}" (have: ${Object.keys(KINDS).join(", ")})`);
       if (!id) throw new Error("no bulb saved: run vibeaudio-light init --driver ble --scan");
@@ -71,7 +76,7 @@ function create({ kind = "elk", id, brightness = 100 } = {}, nobleFn = loadNoble
         if (!ch) throw new Error(`no ${k.chars.join("/")} characteristic: this clone may use another protocol`);
         const write = (bytes) => ch.writeAsync(Buffer.from(bytes), true);
         if (state === "idle") return await write(k.off);
-        const [r, g, b] = rgb(COLORS[state]).map((v) => Math.round((v * brightness) / 100));
+        const [r, g, b] = rgb(COLORS[state]).map((v) => Math.round((v * level) / 100));
         await write(k.on);
         await write(k.color(r, g, b));
       } finally {
@@ -83,7 +88,21 @@ function create({ kind = "elk", id, brightness = 100 } = {}, nobleFn = loadNoble
 }
 
 /** `init --driver ble --scan` lists what is in range; `--id <id> [--kind elk|triones]` saves one. */
-async function init(args, nobleFn = loadNoble) {
+async function init(args, nobleFn = loadNoble, { ui, scanMs = 8000 } = {}) {
+  if (ui) {
+    ui.say(NOTE);
+    const noble = nobleFn();
+    ui.say(`Looking for lights for ${scanMs / 1000} s ...`);
+    const all = await find(noble, null, scanMs);
+    // The strongest nine: the light is the thing nearby, and an office has dozens.
+    const named = all.filter((p) => p.advertisement && p.advertisement.localName).sort((a, b) => b.rssi - a.rssi).slice(0, 9);
+    if (!named.length) throw new Error("no light found: is it on, in range, and not connected to its app?");
+    const p = named[await ui.choose("Which one is your light?", named.map((x) => `${x.advertisement.localName}  ${x.id}`))];
+    const kinds = Object.keys(KINDS);
+    const kind = kinds[await ui.choose("Which kind is it? (If one shows no colours, run init again and pick the other.)", ["ELK-BLEDOM", "Triones or HappyLighting"])];
+    if (noble.stop) noble.stop(); // only now: a stopped one cannot scan again
+    return init(["--id", p.id, "--kind", kind, ...args]);
+  }
   if (args.includes("--scan")) {
     const list = await find(nobleFn(), null, 8000);
     throw new Error(list.length
@@ -98,6 +117,7 @@ async function init(args, nobleFn = loadNoble) {
 }
 
 module.exports = {
-  create, init, KINDS, platforms: ["darwin", "linux", "win32"], experimental: true,
+  create, init, find, KINDS, NOTE, platforms: ["darwin", "linux", "win32"], experimental: true, bluetooth: true,
+  label: "Bluetooth LED strip or bulb (ELK-BLEDOM, Triones, HappyLighting)",
   reach: "Bluetooth range of the bulb; needs the native `noble` module and Bluetooth permission for the process. Each clone needs its own test."
 };

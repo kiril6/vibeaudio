@@ -14,12 +14,12 @@ const send = (ip, port, msg) =>
 /** Govee's LAN API: UDP JSON, no reply to control commands. LAN control must be on in the Govee app. */
 function create({ ip, port = CONTROL_PORT, brightness = 100 } = {}) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       if (!ip) throw new Error("no Govee device saved: run vibeaudio-light init --driver govee");
       if (state === "idle") return send(ip, port, { cmd: "turn", data: { value: 0 } });
       const [r, g, b] = rgb(COLORS[state]);
       await send(ip, port, { cmd: "turn", data: { value: 1 } });
-      await send(ip, port, { cmd: "brightness", data: { value: brightness } });
+      await send(ip, port, { cmd: "brightness", data: { value: level } });
       await send(ip, port, { cmd: "colorwc", data: { color: { r, g, b }, colorTemInKelvin: 0 } });
     },
     close: async () => {}
@@ -46,10 +46,12 @@ function scan(ms = 3000, target = SCAN) {
 }
 
 /** `init --driver govee [--ip <ip>]`: without an ip, scan the LAN. */
-async function init(args, scanFn = scan) {
+async function init(args, scanFn = scan, { ui } = {}) {
   let ip = flag(args, "--ip");
   if (!ip) {
-    const devices = await scanFn();
+    if (ui) await ui.enter("Switch LAN control on for the light in the Govee app.");
+    let devices = await scanFn();
+    if (ui && devices.length > 1) devices = [devices[await ui.choose("Which light?", devices.map((d) => `${d.sku} at ${d.ip}`))]];
     if (devices.length !== 1) {
       throw new Error(devices.length
         ? `found ${devices.map((d) => `${d.ip} (${d.sku})`).join(", ")}: pick one with --ip`
@@ -62,5 +64,6 @@ async function init(args, scanFn = scan) {
 
 module.exports = {
   create, init, scan, platforms: ["darwin", "linux", "win32"], experimental: true,
+  label: "Govee light on your network",
   reach: "same LAN as the light, with LAN control switched on for it in the Govee app (lights only)."
 };

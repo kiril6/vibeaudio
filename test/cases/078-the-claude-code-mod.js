@@ -22,6 +22,9 @@ const { path, fs, assert, TEST_DIR } = require("../helpers");
     const source = fs.readFileSync(path.join(root, "mods/vibe/hooks/register.js"), "utf8");
     const listed = JSON.parse(source.match(/const GENRES = (\[.*?\])/)[1].replace(/'/g, '"'));
     assert.deepStrictEqual(listed, require("../../src/player").AVAILABLE_GENRES, "mods/vibe/hooks/register.js GENRES must equal AVAILABLE_GENRES");
+    // Nor the light package: the card's colours must be the bulb's.
+    const { COLORS } = require("../../light/src/colors");
+    for (const [state, hex] of Object.entries(COLORS)) assert.ok(source.includes(`${state}: { color: '${hex}'`), `the Light card's ${state} must be ${hex}`);
     // It drives the CLI by argument list, never through a shell.
     assert.ok(!/\bsh\b|bash|cmd\.exe|powershell/i.test(source.replace(/\/\/.*$/gm, "")), "the mod must not build shell commands");
     console.log("   ✓ The mod tracks the package version, is in the marketplace, and lists the player's genres.");

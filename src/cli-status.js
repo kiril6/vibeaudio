@@ -141,6 +141,16 @@ function printStatus() {
     console.log(`  ${off("stop it with: vibe --stop")}`);
   }
 
+  // The optional smart bulb: nothing about it unless it is installed.
+  const { lightState, describeLight } = require("./light");
+  const light = lightState();
+  if (light) {
+    const { text, more } = describeLight(light);
+    const color = !light.running ? off : light.reachable ? on : (t) => `\x1b[33m${t}\x1b[0m`;
+    console.log(`\n\x1b[1mLight\x1b[0m`);
+    console.log(`  ${color(text)}${more ? off(light.running ? `  ${more}` : ` — ${more}`) : ""}`);
+  }
+
   // Which tools are actually here, and what each one can use
   console.log(`\n\x1b[1mAI tools found\x1b[0m`);
   const found = detectAiTools(hooked);
@@ -306,6 +316,12 @@ function doctorChecks() {
   }
 
   const pid = readDaemonPid(hooks.PID_FILE);
+  const light = require("./light").lightState();
+  if (light) {
+    const { text } = require("./light").describeLight(light);
+    if (light.running && !light.reachable) add("warn", "Smart light", text, "check that the bulb has power and is in range (vibeaudio-light status says more)");
+    else add("ok", "Smart light", light.running ? `running, ${text}` : text);
+  }
   if (pid === null) add("ok", "Background player", "not running");
   else if (!hooks.daemonPlaying()) add("warn", "Background player", `stale pid file (${pid} is not ours) — harmless, cleared on the next prompt`, "vibe --stop");
   else add("ok", "Background player", `playing, pid ${pid}`);

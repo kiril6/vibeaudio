@@ -19,7 +19,7 @@ function loadHap() {
 
 /**
  * One virtual HomeKit switch per state; exactly one is on. The user adds a Home
- * automation per switch ("when VibeAudio waiting turns on, set the bulb red"),
+ * automation per switch ("when VibeAudio waiting turns on, set the bulb orange"),
  * which is how a bulb only a hub can reach takes part. The accessory is
  * published while the process runs, so it must be the one that stays up (`start`).
  */
@@ -54,15 +54,17 @@ function create(options = {}, hapFn = loadHap) {
 }
 
 /** `init --driver homekit-switch`: nothing to probe; says how to pair. */
-async function init(args) {
+async function init(args, hapFn = loadHap, { ui } = {}) {
+  if (ui) hapFn(); // say now what is missing, not at the first `start`
   const o = { ...DEFAULTS };
   if (flag(args, "--port")) o.port = Number(flag(args, "--port"));
   console.log(`Run \`vibeaudio-light start\` (or \`test\`), then in the Home app: Add Accessory > More options > "VibeAudio Light", PIN ${o.pin}.`);
-  console.log("Then add one automation per switch (VibeAudio waiting turns on -> set the bulb red, and so on).");
+  console.log("Then add one automation per switch (VibeAudio waiting turns on -> set the bulb orange, and so on).");
   return { port: o.port };
 }
 
 module.exports = {
-  create, init, platforms: ["darwin", "linux", "win32"], experimental: true,
+  create, init, platforms: ["darwin", "linux", "win32"], experimental: true, brightness: false, pairLater: true,
+  label: "Anything a home hub reaches, through virtual switches in Apple Home",
   reach: "the Mac and your Home hub on the same network; the process must keep running (start), and you build the colour automations in Home."
 };

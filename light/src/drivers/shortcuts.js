@@ -37,6 +37,7 @@ async function init(args, exec = run) {
 }
 
 module.exports = {
-  create, init, name, platforms: ["darwin"],
+  create, init, name, platforms: ["darwin"], brightness: false,
+  label: "Anything in Apple Home, through macOS Shortcuts",
   reach: "macOS only; the Mac must be in Bluetooth range of the bulb, or a home hub must relay."
 };

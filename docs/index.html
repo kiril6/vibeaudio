@@ -348,10 +348,10 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 .feat-group .feat-grid{ margin-top:14px; grid-template-columns:repeat(3,1fr); }
 @media (max-width:860px){ .feat-group .feat-grid{ grid-template-columns:repeat(2,1fr); } }
 @media (max-width:480px){ .feat-group .feat-grid{ grid-template-columns:1fr; } }
-.feat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:36px; }
+.feat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--bg-card); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:36px; }
 @media (max-width:860px){ .feat-grid{ grid-template-columns:repeat(2,1fr); } }
 @media (max-width:480px){ .feat-grid{ grid-template-columns:1fr; } }
-.feat{ background:var(--bg-card); padding:22px; transition:background .2s; }
+.feat{ background:var(--bg-card); box-shadow:0 0 0 1px var(--line); padding:22px; transition:background .2s; }
 .feat:hover{ background:#1a1030; }
 .feat h3{ font-size:14px; margin-bottom:6px; font-family:var(--display); color:var(--cyan); }
 .feat p{ color:var(--ink-faint); font-size:12.5px; }
@@ -696,6 +696,7 @@ footer a{ color:var(--ink-dim); }
       <div class="feat"><h3>Hears when it's stuck</h3><p>When 4 of an agent's last 8 tool calls fail, a soft heartbeat joins the music — the loop that goes nowhere, made audible. With music off it plays once on its own.</p></div>
       <div class="feat"><h3>Status line</h3><p><code>vibe --statusline</code> — one plain line for tmux or your prompt: <code>working ×2</code>, <code>waiting: api</code>. Empty when idle, about 40 ms, no <code>jq</code>.</p></div>
       <div class="feat"><h3>Live dashboard</h3><p><code>vibe --dashboard</code> — a read-only page of every agent: waiting first, then stuck, then working. Local only, no dependencies.</p></div>
+      <div class="feat"><h3><a href="https://github.com/kiril6/vibeaudio/blob/main/light/README.md" style="color:inherit">A bulb that shows it</a></h3><p>Optional add-on, <code>vibeaudio-light</code>: blue while agents work, orange when one needs you, red when stuck, green when done. Runs on a Nanoleaf Essentials bulb over Bluetooth from a Mac; Hue, Govee, Matter and others are experimental.</p></div>
       <div class="feat"><h3>Beyond agents</h3><p><code>vibe --announce "deploy" --exit-code $?</code> — the same chimes for CI runs, deploys and scripts. Always exits 0, repeats are dropped.</p></div>
       <div class="feat"><h3><a href="https://github.com/kiril6/vibeaudio#build-on-it-vibe---state-and-vibe---events" style="color:inherit">Build on it</a></h3><p><code>vibe --state</code> and <code>vibe --events</code> — every agent's state as JSON, for lights, menu bars and status lines.</p></div>
       <div class="feat"><h3>Chime in key</h3><p>The done chime is the tonic chord of the music you were hearing, so it lands as the resolution.</p></div>
@@ -719,7 +720,7 @@ footer a{ color:var(--ink-dim); }
     <h3>Easy to control</h3>
     <div class="feat-grid">
       <div class="feat"><h3><code>/vibe</code> in Claude Code</h3><p>Installing the hooks adds a slash command — <code>/vibe mute 30</code>, <code>/vibe genre jazz</code> — so you never leave the session to change the music. Codex gets the same words as <code>$vibe</code>, Antigravity, Gemini CLI and Qwen Code as <code>/vibe</code>. The optional <a href="https://github.com/kiril6/vibeaudio#vibeaudio-instant-controls-and-a-pane-claude-code-mod" style="color:inherit"><code>/vibeaudio</code> mod</a> does it instantly, with a pane (mute, stop, genre with a preview, volume, speech, banners and announcements), a setup check with one-click fixes (<code>/vibeaudio doctor</code>), per-project settings and an optional logo band above the prompt (<code>/vibeaudio band on</code>) with moving level bars, your week's totals and one-click mute, genre, volume and share card, an optional context and plan-limit readout (<code>/vibeaudio usage on</code>), and shows when you are muted.</p></div>
-      <div class="feat"><h3>A menu, if you'd rather not</h3><p>Run <code>vibe</code> with no command: pick your agent, genre and volume from a list, and press <code>p</code> to hear a genre before choosing it. Want only the chimes and alerts? Pick <em>Signals only</em>.</p></div>
+      <div class="feat"><h3>A menu, if you'd rather not</h3><p>Run <code>vibe</code> with no command: pick your agent, genre and volume from a list, and press <code>p</code> to hear a genre before choosing it. Want only the chimes and alerts? Pick <em>Signals only</em>. <em>Smart light</em> sets up the optional bulb.</p></div>
       <div class="feat"><h3>Reactive mode</h3><p>The music tracks the tool the agent is using, not just the clock: reading stays calm, editing builds, shell commands and sub-agents peak. <code>vibe --reactive --install-hooks</code></p></div>
       <div class="feat"><h3>Safe install</h3><p><code>--dry-run</code> previews the change; your other hooks are never touched.</p></div>
     </div>
