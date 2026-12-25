@@ -7,6 +7,7 @@ const { ephemeralReason } = require("../src/guard");
 const store = require("../src/store");
 const { legend } = require("../src/colors");
 const { guide, menu, terminal } = require("../src/guide");
+const { login: loginItem } = require("../src/login");
 
 // In the order the guided setup lists them.
 const DRIVERS = Object.fromEntries(["nanoleaf-ble", "shortcuts", "hue", "govee", "nanoleaf", "matter", "ble", "homekit-switch"]
@@ -26,6 +27,7 @@ const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bul
       homekit-switch                             virtual switches per state
       all but shortcuts and homekit-switch take [--brightness 1-100]
   vibeaudio-light start                       follow \`vibe --events\` (needs vibe --install-hooks)
+  vibeaudio-light login on | off              start it now and at every login (macOS), or stop that
   vibeaudio-light brightness <1-100>          working and done show at half of it
   vibeaudio-light off | on                    keep the bulb dark, or follow the agents again
   vibeaudio-light test [--running]            show every colour (--running: only through a running start)
@@ -42,6 +44,7 @@ const die = (msg) => {
 };
 
 const START = "vibeaudio-light start";
+const atLogin = loginItem({ script: __filename, running: store.running });
 
 function loadConfig() {
   try { return store.readConfig(); } catch (e) { return die(e.message); }
@@ -74,7 +77,7 @@ async function openMenu() {
   if (!onTerminal()) return console.log(HELP);
   console.log("\n\x1b[1m\x1b[35m💡 VibeAudio Light\x1b[0m\n");
   const change = (what, value) => ({ brightness, on, off })[what]([value]);
-  if (!(await menu({ ui: terminal(), store, run: again, change }))) return;
+  if (!(await menu({ ui: terminal(), store, run: again, change, login: { ...atLogin, set: setLogin } }))) return;
   console.log("Following your agents. Ctrl+C stops it and switches the bulb off.");
   return start();
 }
@@ -82,7 +85,7 @@ async function openMenu() {
 async function init(args) {
   requireInstalled();
   if (!args.length && onTerminal()) {
-    await guide({ ui: terminal(), drivers: DRIVERS, store, test: () => again("test") });
+    await guide({ ui: terminal(), drivers: DRIVERS, store, test: () => again("test"), login: atLogin.supported && { on: () => setLogin(true) } });
     process.exit(0); // a Bluetooth module would keep it alive
   }
   const i = args.indexOf("--driver");
@@ -134,26 +137,44 @@ async function brightness([arg]) {
 const on = async () => change("Light: on", (c) => { delete c.off; });
 const off = async () => change("Light: off until you switch it on", (c) => { c.off = true; });
 
+async function setLogin(want) {
+  if (!want) return console.log((await atLogin.off()) ? "Stopped, and it no longer starts at login." : "It does not start at login.");
+  requireInstalled();
+  if ((DRIVERS[loadConfig().driver] || {}).bluetooth) {
+    console.log("macOS may ask once whether node may use Bluetooth. Allowing it lets any script that this node runs in the background use Bluetooth.");
+  }
+  console.log((await atLogin.on())
+    ? `Running, and it starts at every login. Stop that with: vibeaudio-light login off\nIts messages go to ${atLogin.log}.`
+    : `It starts at login, but it is not running yet. See ${atLogin.log}`);
+}
+
+async function login([arg]) {
+  if (arg !== "on" && arg !== "off") die("use: vibeaudio-light login on, or login off");
+  return setLogin(arg === "on");
+}
+
 /** Reads two files; never touches the bulb, and never prints the driver's options (tokens). */
 async function status(args) {
   const cfg = loadConfig();
   const set = store.settings(cfg);
   const run = store.running();
-  const out = { v: 1, driver: cfg.driver, brightness: set.brightness, on: set.on, running: !!run, shown: run ? run.shown : null, error: run ? run.error : null };
+  const out = { v: 1, driver: cfg.driver, brightness: set.brightness, on: set.on, login: atLogin.isOn(), running: !!run, shown: run ? run.shown : null, error: run ? run.error : null };
   if (args.includes("--json")) return console.log(JSON.stringify(out));
-  console.log(store.describe() + (run ? "" : ` (${START})`));
+  console.log(store.describe() + (atLogin.isOn() ? ", starts at login" : "") + (run ? "" : ` (${START})`));
 }
 
 async function start() {
   requireInstalled();
   const already = store.running();
-  if (already) die(`already running (pid ${already.pid})`);
+  if (already) die(`already running (pid ${already.pid})${atLogin.isOn() ? "; it starts at login: vibeaudio-light login off stops it" : ""}`);
   const cfg = loadConfig();
   const driver = loadDriver(cfg);
   const first = await readState().catch((e) => die(e.message));
-  const log = (m) => console.error(`vibeaudio-light: ${m}`);
+  // Once per problem: a bulb without power is retried every 30 s, for days when this started at login.
+  let said = null;
+  const log = (m) => { if (m !== said) console.error(`vibeaudio-light: ${m}`); said = m; };
   const set = store.settings(cfg);
-  const light = new Light(driver, { brightness: set.brightness || undefined, on: set.on, log, onChange: store.report });
+  const light = new Light(driver, { brightness: set.brightness || undefined, on: set.on, log, onChange: (l) => { if (!l.error) said = null; store.report(l); } });
   process.on("exit", store.clearReport);
   store.report(light);
   setInterval(() => store.report(light), 10000);
@@ -182,7 +203,7 @@ async function start() {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-const cmds = { init, test, start, brightness, on, off, status };
+const cmds = { init, test, start, login, brightness, on, off, status };
 if (cmd && !Object.hasOwn(cmds, cmd)) {
   console.log(HELP);
   process.exit(["help", "--help", "-h"].includes(cmd) ? 0 : 1);

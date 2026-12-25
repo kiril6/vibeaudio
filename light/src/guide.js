@@ -80,9 +80,10 @@ const askBrightness = (ui, store, fallback) => ui.ask("Brightness, 1 to 100", {
 /**
  * `init` with no arguments. The driver asks for what its flags would have said, and its
  * answer is saved before anything else: a pairing token exists nowhere but in it.
- * `test` shows the colours and resolves to whether that worked.
+ * `test` shows the colours and resolves to whether that worked; `login.on` starts it now and at
+ * every login, where that is built.
  */
-async function guide({ ui, drivers, store, test, platform = process.platform }) {
+async function guide({ ui, drivers, store, test, login, platform = process.platform }) {
   if (store.exists()) {
     let cfg = null;
     try { cfg = store.readConfig(); } catch (e) { ui.say(`${e.message}. It may still hold a pairing.`); }
@@ -92,7 +93,7 @@ async function guide({ ui, drivers, store, test, platform = process.platform }) 
     }
     ui.say("Setting up another one forgets it, pairing included. A Nanoleaf Essentials bulb would have to be paired again, and it takes only a few pairings before a factory reset.");
     if (!(await ui.yes("Replace it?", false))) return ui.say("Kept as it is.");
-    if (store.running()) throw new Error("the light is running. Stop it first (Ctrl+C where it runs), then run init again");
+    if (store.running()) throw new Error("the light is running. Stop it first (Ctrl+C where it runs, or: vibeaudio-light login off), then run init again");
   }
 
   const ids = Object.keys(drivers).filter((id) => drivers[id].platforms.includes(platform));
@@ -119,7 +120,9 @@ async function guide({ ui, drivers, store, test, platform = process.platform }) 
   if (!mod.pairLater && await ui.yes("Show every colour on the bulb now?", true).catch(() => false) && !(await test())) {
     ui.say("That did not work. The setup is saved; try again with: vibeaudio-light test");
   }
-  ui.say("Next, in a terminal that stays open: vibeaudio-light start\nIt follows vibe's hooks (vibe --install-hooks, once).");
+  ui.say("It follows vibe's hooks (vibe --install-hooks, once).");
+  if (login && await ui.yes("Start it now, and at every login?", false).catch(() => false)) return login.on();
+  ui.say(`Next, in a terminal that stays open: vibeaudio-light start${login ? "\nOr now and at every login: vibeaudio-light login on" : ""}`);
 }
 
 /**
@@ -127,7 +130,7 @@ async function guide({ ui, drivers, store, test, platform = process.platform }) 
  * use Bluetooth: the module cannot scan twice in one process, so `start` needs a fresh one.
  * Resolves to true when the user picked Start.
  */
-async function menu({ ui, store, run, change }) {
+async function menu({ ui, store, run, change, login }) {
   if (!store.exists()) {
     ui.say("A smart bulb that shows what your AI agents are doing. Nothing is set up yet.\n");
     if (!(await run("init"))) throw stopped();
@@ -139,6 +142,7 @@ async function menu({ ui, store, run, change }) {
       ["test", "Show every colour"],
       set.brightness !== null && ["brightness", `Brightness: ${set.brightness}%`],
       set.on ? ["off", "Switch it off, and keep it dark until you switch it on"] : ["on", "Switch it on"],
+      login && login.supported && (login.isOn() ? ["logout", "Stop it, and no longer start at login"] : !store.running() && ["login", "Start it now, and at every login"]),
       ["colours", "What the colours mean"],
       ["init", "Set up another light"],
       ["done", "Done"]
@@ -149,6 +153,7 @@ async function menu({ ui, store, run, change }) {
     if (id === "colours") ui.say(`${legend()}\n`);
     else if (id === "brightness") await change("brightness", await askBrightness(ui, store, String(set.brightness)));
     else if (id === "on" || id === "off") await change(id);
+    else if (id === "login" || id === "logout") await login.set(id === "login").catch((e) => ui.say(`${e.message}\n`));
     else await run(id);
   }
 }

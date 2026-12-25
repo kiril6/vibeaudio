@@ -25,7 +25,7 @@ Install globally, not through `npx`: a login service must not depend on an evict
 vibeaudio-light
 ```
 
-A menu, like `vibe`'s own (which has it too, under **Smart light**). The first time it asks which light you have, walks you through that one (finding it, the button to press or the code to type), saves the setup and offers to show every colour. After that it starts the light, changes the brightness, or switches it on and off. `vibeaudio-light init` runs only the setup. If a light is already set up, it is kept unless you say to replace it.
+A menu, like `vibe`'s own (which has it too, under **Smart light**). The first time it asks which light you have, walks you through that one (finding it, the button to press or the code to type), saves the setup and offers to show every colour. After that it starts the light (now, or at every login), changes the brightness, or switches it on and off. `vibeaudio-light init` runs only the setup. If a light is already set up, it is kept unless you say to replace it.
 
 `vibeaudio-light help` lists the commands and what the colours mean. The sections below are per driver: what each needs, and the same setup as flags, for scripts.
 
@@ -111,6 +111,22 @@ vibeaudio-light status           # what is set and what is showing (--json for s
 
 They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](https://github.com/kiril6/vibeaudio#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. `vibe --status`, `vibe --doctor` and `vibe --dashboard` show what the bulb is doing as well. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
 
+## Start at login (macOS)
+
+```bash
+vibeaudio-light login on     # start it now, and at every login
+vibeaudio-light login off    # stop it, and no longer start it
+```
+
+It writes one LaunchAgent, `~/Library/LaunchAgents/io.github.kiril6.vibeaudio-light.plist`, and the light's messages go to `~/.vibeaudio/light.log`. Stop a `start` in a terminal first: only one can hold the bulb.
+
+- **Bluetooth drivers:** macOS asks once whether `node` may use Bluetooth. The permission belongs to `node`, so allowing it lets any script that this `node` runs in the background use Bluetooth. Change it in System Settings, Privacy & Security, Bluetooth.
+- **After you change the Node version** (nvm, mise and the like), install the package again and run `login on` again: the saved paths point at the old one.
+- **It is not restarted if it stops by itself**, until the next login or `login on`. `vibeaudio-light status` says whether it runs.
+- **Before you uninstall**, run `vibeaudio-light login off`, then `npm rm -g vibeaudio-light`.
+
+Linux and Windows: not built. Run `vibeaudio-light start` from your own service or autostart.
+
 ## Behaviour
 
 - Only one `start` runs at a time; a second one says so and exits.
@@ -119,6 +135,6 @@ They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, an
 - `vibe --events` is restarted if it exits; `vibe --state` is checked every minute so a crashed agent does not leave the bulb on `working`.
 - On Ctrl+C, SIGTERM or a closed terminal the bulb is set to `idle`, for 15 s at most; a second Ctrl+C quits at once. If the bulb is unreachable, `start` logs and retries every 30 s.
 
-Not built yet: start at login (LaunchAgent / systemd / Task Scheduler) and running `matter-server` as a service. See issue #127.
+Not built yet: start at login on Linux and Windows, and running `matter-server` as a service. See issue #127.
 
 Inspired by [VibeSignal](https://github.com/yzhao062/vibesignal) and its Matter fork [noahyoungs/vibesignal](https://github.com/noahyoungs/vibesignal) (BSD-2-Clause); no code is copied. VibeSignal's Matter commands (`device_command` on the Level Control and Color Control clusters) are the reference for this driver.

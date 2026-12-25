@@ -629,6 +629,53 @@ const slowDriver = (ms) => {
     }
   }
 
+  // start at login: a pretend launchd, and a plist in a temp folder. Never the real one.
+  {
+    const fs = require("fs"), os = require("os"), path = require("path");
+    const { login, nodePath, plist, LABEL } = require("../src/login");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vibe-login-"));
+    const file = path.join(tmp, "LaunchAgents", "x.plist"), log = path.join(tmp, "light.log");
+    const calls = [];
+    let loaded = false, pid = null, refuse = null;
+    const fake = async (cmd) => {
+      if (cmd !== "print") calls.push(cmd);
+      if (cmd === "print") return loaded ? null : "not found";
+      if (cmd === "bootstrap") { if (refuse) return refuse; loaded = true; pid = 7; return null; }
+      setTimeout(() => { loaded = false; pid = null; }, 20); // bootout can return before the job is gone
+      return "36: Operation now in progress";
+    };
+    const make = (over = {}) => login({ script: "/a & b/light.js", running: () => (pid ? { pid } : null), platform: "darwin", run: fake, file, log, PATH: "/x:/usr/bin", waitMs: 1000, ...over });
+    const l = make();
+    assert.strictEqual(await l.off(), false);
+    assert.deepStrictEqual(calls, [], "off with nothing installed asks launchd nothing");
+    pid = 99;
+    await assert.rejects(l.on(), /already running \(pid 99\)/);
+    assert.ok(!fs.existsSync(file), "one in a terminal is left alone, and nothing is installed");
+    pid = null;
+    refuse = "5: Input/output error";
+    await assert.rejects(l.on(), /launchd refused it: 5/);
+    assert.ok(!l.isOn(), "a refused job does not come back at the next login");
+    refuse = null;
+    calls.length = 0;
+    assert.strictEqual(await l.on(), true);
+    assert.strictEqual(await l.on(), true, "again replaces it");
+    assert.deepStrictEqual(calls, ["bootstrap", "bootout", "bootstrap"]);
+    const text = fs.readFileSync(file, "utf8");
+    assert.ok(text.includes("<string>/a &amp; b/light.js</string><string>start</string>") && text.includes("<string>/x:/usr/bin</string>") && text.includes(LABEL));
+    assert.ok(!/KeepAlive/.test(text), "an uninstalled package must not be started for ever");
+    if (process.platform === "darwin") require("child_process").execFileSync("/usr/bin/plutil", ["-lint", file]);
+    assert.strictEqual(await l.off(), true);
+    assert.deepStrictEqual([l.isOn(), loaded], [false, false]);
+    await assert.rejects(make({ platform: "linux" }).on(), /macOS only/);
+    if (process.platform !== "win32") {
+      fs.symlinkSync(process.execPath, path.join(tmp, "node"));
+      assert.strictEqual(nodePath(`/nowhere:${tmp}`), path.join(tmp, "node"), "the link, which an upgrade keeps");
+    }
+    assert.strictEqual(nodePath("/nowhere"), process.execPath);
+    assert.ok(plist({ node: "n", script: "s", PATH: "<" }).includes("&lt;"));
+    fs.rmSync(tmp, { recursive: true });
+  }
+
   // the guided setup and the menu: scripted answers, no terminal. A script that runs out fails the test.
   {
     const { guide, menu, terminal } = require("../src/guide");
@@ -740,6 +787,23 @@ const slowDriver = (ms) => {
       assert.strictEqual(await menu({ ui: script("Done"), store: fakeStore({ driver: "shortcuts", options: {}, off: true }), run: again, change }), false);
     }
 
+    // start at login: offered where it is built, once the setup is saved, and only a yes turns it on
+    {
+      const hk = { "homekit-switch": { label: "x", reach: "", platforms: ["darwin"], brightness: false, pairLater: true, init: async () => ({}) } };
+      for (const [answer, ons] of [[true, 1], [false, 0], [stop(), 0]]) {
+        const store = fakeStore();
+        let on = 0;
+        const ui = script(0, answer);
+        await run(ui, store, { drivers: hk, login: { on: async () => { on += store.writes; } } });
+        assert.deepStrictEqual([on, store.writes, ui.left()], [ons, 1, 0]);
+      }
+      const sets = [], login = { supported: true, isOn: () => sets[sets.length - 1] === true, set: async (v) => { if (!sets.length) { sets.push(null); throw new Error("refused"); } sets.push(v); } };
+      const ui = script("Start it now, and at every login", "Start it now, and at every login", "Stop it, and no longer", "Done");
+      await menu({ ui, store: fakeStore(old), login });
+      assert.deepStrictEqual([sets, ui.said], [[null, true, false], ["refused\n"]], "a refusal is said, and the menu goes on");
+      await assert.rejects(menu({ ui: script("at every login"), store: fakeStore(old, { pid: 1 }), login }), /no "at every/, "runs in a terminal already");
+    }
+
     // the terminal itself: arrows, numbers, Enter, defaults, and an ending instead of silence
     {
       const input = Object.assign(new PassThrough(), { raw: false, setRawMode(on) { this.raw = on; } });
@@ -813,7 +877,7 @@ const slowDriver = (ms) => {
 
     const saved = { driver: "govee", options: { ip: "127.0.0.1", port: sock.address().port, brightness: 80, token: "SECRET" }, test: 5 };
     fs.writeFileSync(file, JSON.stringify(saved));
-    assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, running: false, shown: null, error: null });
+    assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, login: false, running: false, shown: null, error: null });
     for (const bad of [[], ["0"], ["101"], ["1.5"], ["--stop"], ["1e1"]]) assert.strictEqual(cli("brightness", ...bad).status, 1, String(bad));
     assert.strictEqual(cli("constructor").status, 1);
     const asked = cli("test", "--running");
@@ -825,7 +889,7 @@ const slowDriver = (ms) => {
       await until(() => level() === 40, 10000); // working: half of 80
       await sleep(1200);
       assert.strictEqual(got.length, 3, "an old test request is not run at start");
-      assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, running: true, shown: "working", error: null });
+      assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, login: false, running: true, shown: "working", error: null });
       const { brightness, on, shown } = JSON.parse(fs.readFileSync(path.join(dir, "light-status.json"), "utf8"));
       assert.deepStrictEqual([brightness, on, shown], [80, true, "working"], "what vibe --dashboard reads");
       assert.ok(!/SECRET/.test(fs.readFileSync(path.join(dir, "light-status.json"), "utf8")));

@@ -227,7 +227,7 @@ async function init(args, nobleFn = loadNoble, { scanMs = 20000, stepMs = 15000,
 
 module.exports = {
   create, init, parseAdvert, keystream, message, u16,
-  platforms: ["darwin", "linux", "win32"], experimental: true,
+  platforms: ["darwin", "linux", "win32"], experimental: true, bluetooth: true,
   label: "Nanoleaf Essentials bulb, over Bluetooth",
   reach: "Bluetooth range of the bulb, from this computer; no hub. Needs @stoprocent/noble and Bluetooth permission for the app that starts it. The setup code is not saved; the pairing token is."
 };

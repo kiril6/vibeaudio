@@ -117,7 +117,7 @@ async function init(args, nobleFn = loadNoble, { ui, scanMs = 8000 } = {}) {
 }
 
 module.exports = {
-  create, init, find, KINDS, NOTE, platforms: ["darwin", "linux", "win32"], experimental: true,
+  create, init, find, KINDS, NOTE, platforms: ["darwin", "linux", "win32"], experimental: true, bluetooth: true,
   label: "Bluetooth LED strip or bulb (ELK-BLEDOM, Triones, HappyLighting)",
   reach: "Bluetooth range of the bulb; needs the native `noble` module and Bluetooth permission for the process. Each clone needs its own test."
 };
