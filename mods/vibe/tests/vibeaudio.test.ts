@@ -594,7 +594,7 @@ test('the Light card follows the bulb while the pane is up', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE })
   bulb.shown = 'done'
   await s.clock.advance(5000)
-  expect(await ui.find({ type: 'Text', text: /blue . finished/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /green . finished/ })).toBeDefined()
 })
 
 test('a light that is not running says how to start it, and one without brightness has no - and +', async ($, on) => {

@@ -282,10 +282,10 @@ const slowDriver = (ms) => {
     assert.deepStrictEqual(await d.missing(), ["vibe-working", "vibe-waiting", "vibe-stuck", "vibe-failed"]);
   }
 
-  // orange is your turn, red is trouble, as in vibe --dashboard
+  // blue is busy, orange is your turn, red is trouble, green is done, violet is failed
   {
     const { COLORS, hs } = require("../src/colors");
-    assert.deepStrictEqual([COLORS.waiting, COLORS.stuck].map((c) => Math.round(hs(c).h)), [29, 0]);
+    assert.deepStrictEqual(["working", "waiting", "stuck", "done", "failed"].map((s) => Math.round(hs(COLORS[s]).h)), [205, 29, 0, 138, 271]);
   }
 
   // matter: colours, commands, the wire protocol, init
@@ -344,7 +344,7 @@ const slowDriver = (ms) => {
     const hue = require("../src/drivers/hue");
     await hue.create({ bridge: "b", user: "U", light: "3" }, fetchFn({ ok: true, json: async () => [{ success: {} }] })).setState("done");
     assert.strictEqual(calls[0][1], "http://b/api/U/lights/3/state");
-    assert.deepStrictEqual([calls[0][2].on, calls[0][2].hue, calls[0][2].bri], [true, 39835, 254]);
+    assert.deepStrictEqual([calls[0][2].on, calls[0][2].hue, calls[0][2].bri], [true, 25122, 254]);
     await hue.create({ bridge: "b", user: "U" }, fetchFn({ ok: true, json: async () => [{ success: {} }] })).setState("idle");
     assert.strictEqual(calls[1][1], "http://b/api/U/groups/0/action", "no light id = every light");
     await assert.rejects(hue.create({ bridge: "b", user: "U" }, fetchFn({ ok: true, json: async () => [{ error: { description: "unauthorized user" } }] })).setState("done"), /unauthorized/);
@@ -544,7 +544,7 @@ const slowDriver = (ms) => {
       const d = nb.create(options, nobleFn, quick);
       b.connects = 0;
       await d.setState("done");
-      assert.deepStrictEqual(b.sets, [["lb/0/hu", 219], ["lb/0/sa", 100], ["lb/0/pb", 40], ["lb/0/oo", 1]]);
+      assert.deepStrictEqual(b.sets, [["lb/0/hu", 138], ["lb/0/sa", 100], ["lb/0/pb", 40], ["lb/0/oo", 1]]);
       await d.setState("stuck", 9);
       assert.deepStrictEqual([b.sets[4], b.sets[6], b.connects], [["lb/0/hu", 0], ["lb/0/pb", 9], 1], "the connection is kept between states");
 
