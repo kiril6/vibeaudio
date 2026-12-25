@@ -1,6 +1,6 @@
 # `nanoleaf-ble`: Nanoleaf Essentials bulbs over Bluetooth, no server
 
-Status: **approved** on 2026-12-25. Nothing built, nothing run on a bulb. Step 1 has started: no bulb found yet.
+Status: **approved** on 2026-12-25. Nothing built, nothing run on a bulb. Step 1 is done: the bulb is an NL45 on firmware 3.0.2.
 Issue: [#127](https://github.com/kiril6/vibeaudio/issues/127). Builds on [#135](https://github.com/kiril6/vibeaudio/pull/135).
 
 ## Why
@@ -72,8 +72,9 @@ One new file, `light/src/drivers/nanoleaf-ble.js`, with the same `init` / `creat
 
 Each hardware step can stop or change the plan, so they come before the code that depends on them.
 
-1. **Scan.** Read model and firmware. This settles NL45 or NL67, and firmware below 5 or not. First tries on 2026-12-25 (25 s and 60 s, macOS): 34 and 45 Bluetooth devices heard, none advertising as Nanoleaf, as a HomeKit accessory or in Matter pairing mode. Whether the bulb was on and in range is not known.
-2. **Prove it with the upstream script.** `nanoleaf_cli.py` from ha-nanoleaf-ble, on the Mac: identify, pair, change colour, then check that the bulb still works in Apple Home. Time each change. If it fails next to Apple Home, stop and return to approach 3.
+1. **Scan. Done on 2026-12-25.** NL45 (HomeKit model, 8-digit code), firmware 3.0.2, hardware 2.3.5, about -55 dBm at the Mac. So the driver needs only the older, smaller protocol, and firmware 5 stays out. The same model and firmware is reported working upstream for three of four bulbs ([#41](https://github.com/jorgediez/ha-nanoleaf-ble/issues/41)); that reporter's bulbs also stopped responding in Google Home once connected over Bluetooth. Two earlier scans, before the bulb was switched on, found nothing.
+   The bulb advertises as **not paired with HomeKit**, so Apple Home does not hold it at present, unlike what #127 assumes. The `shortcuts` fallback would need it added to Apple Home first.
+2. **Prove it with the upstream script.** `nanoleaf_cli.py` from ha-nanoleaf-ble, on the Mac: identify, pair, change colour, and time each change. Then add the bulb to Apple Home and check that both work. If direct control fails, stop and return to approach 3. If only the combination fails, the driver can still be built, and its README says that the bulb cannot be in Apple Home as well.
 3. **Write the driver**, test-first, against a fake bulb that implements the other side of the handshake.
 4. **Run `init`, `test` and `start` on the bulb.** Record bulb, firmware, macOS, Node and latency in `light/README.md`.
 5. **Update** `light/README.md`, `CLAUDE.md` and #127, including the reversed decision.
