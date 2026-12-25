@@ -84,7 +84,11 @@ function create(options, open = connect) {
 }
 
 /** `init --driver matter --code <sharing code> | --node <id>`: returns what to save. */
-async function init(args, open = connect) {
+async function init(args, open = connect, { ui } = {}) {
+  if (ui) {
+    await ui.enter("Start matter-server (the README says how), and switch pairing mode on for the bulb in Apple Home to get a sharing code.");
+    args = [...args, "--code", await ui.ask("Sharing code", { check: (a) => (a ? null : "Type the code Apple Home shows.") })];
+  }
   const get = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
   const url = get("--url") || DEFAULTS.url;
   const num = (f, d) => (get(f) === undefined ? d : Number(get(f)));
@@ -109,4 +113,5 @@ async function init(args, open = connect) {
 }
 
 module.exports = { create, init, connect, hueSat, level, COLORS, platforms: ["darwin", "linux", "win32"], experimental: true,
+  label: "Matter light, through a matter-server you run",
   reach: "same LAN as the bulb (Wi-Fi, or Thread with a border router); matter-server must be running; Node 22.13+." };

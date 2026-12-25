@@ -8,7 +8,7 @@ const { spawn, spawnSync } = require("child_process");
 
 const { AudioPlayer, getAudioPath, clearCache, detectPlayer, bakedGain, resolveGenre, isKnownGenre, loadConfig, saveConfig, wavDurationMs, projectSeed, AVAILABLE_GENRES, muteOnCalls, onCall, musicEnabled } = require("./player");
 
-const { promptInteractive } = require("./interactive");
+const { promptInteractive, promptLight } = require("./interactive");
 
 const { TerminalHud } = require("./hud");
 
@@ -673,6 +673,7 @@ async function run() {
     }
 
     if (selection.settings) return; // the toggles were saved on the way out of that screen
+    if (selection.light) process.exit(await promptLight());
 
     const chosenVol = selection.volume !== undefined ? selection.volume : volume;
     if (!applyMenuSelection(selection, chosenVol)) return;

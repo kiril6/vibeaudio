@@ -19,10 +19,20 @@ vibe --install-hooks
 
 Install globally, not through `npx`: a login service must not depend on an evictable cache.
 
+## Set up your light
+
+```bash
+vibeaudio-light
+```
+
+A menu, like `vibe`'s own (which has it too, under **Smart light**). The first time it asks which light you have, walks you through that one (finding it, the button to press or the code to type), saves the setup and offers to show every colour. After that it starts the light, changes the brightness, or switches it on and off. `vibeaudio-light init` runs only the setup. If a light is already set up, it is kept unless you say to replace it.
+
+`vibeaudio-light help` lists the commands and what the colours mean. The sections below are per driver: what each needs, and the same setup as flags, for scripts.
+
 ## Set up the `shortcuts` driver (macOS, anything in Apple Home)
 
 1. In Shortcuts, make one shortcut per state, each with the **Control Home** action and the colour you want: `vibe-idle`, `vibe-working`, `vibe-waiting`, `vibe-stuck`, `vibe-done`, `vibe-failed`.
-2. `vibeaudio-light init` checks they exist and saves the choice to `~/.vibeaudio/light.json`.
+2. `vibeaudio-light init --driver shortcuts` checks they exist and saves the choice to `~/.vibeaudio/light.json`.
 3. `vibeaudio-light test` cycles through them and prints how long each took (a Bluetooth bulb can take 5-10 s).
 4. `vibeaudio-light start` runs until Ctrl+C.
 
@@ -33,7 +43,7 @@ Reach: the Mac must be in Bluetooth range of the bulb, or a home hub must relay.
 Talks to the bulb directly over Bluetooth, using Nanoleaf's own protocol beside HomeKit's. No server, no Thread border router, no Apple ID.
 
 1. `npm i -g @stoprocent/noble` (Bluetooth for Node, with prebuilt binaries for macOS, Linux and Windows). If npm warns that it skipped install scripts, ignore it: on macOS the prebuilt binary worked without them.
-2. Switch the bulb on. `vibeaudio-light init --driver nanoleaf-ble --scan` lists the bulbs in range, each with a short ID.
+2. Switch the bulb on. `vibeaudio-light` then asks for the rest, and typing the code there keeps it out of your shell history. With flags: `vibeaudio-light init --driver nanoleaf-ble --scan` lists the bulbs in range, each with a short ID.
 3. `vibeaudio-light init --driver nanoleaf-ble --code <setup code>`: the digits printed on the bulb by the QR code, 8 on a HomeKit bulb and 11 on a Matter one, dashes optional. Add `--id <short ID>` if there are several bulbs, and `--brightness 1-100`. The code is not saved, but your shell may keep it in its history.
 4. `vibeaudio-light test`, then `vibeaudio-light start`.
 
@@ -63,7 +73,7 @@ Colours: working blue, waiting orange, stuck red, done green, failed violet, idl
 
 ## Other drivers (all experimental, none run on a device)
 
-Colours, where the driver sets them: working blue, waiting orange, stuck red, done green, failed violet, idle off. Every driver takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
+Colours, where the driver sets them: working blue, waiting orange, stuck red, done green, failed violet, idle off. Every driver but `shortcuts` and `homekit-switch` takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
 
 | Driver | Setup | Notes |
 |---|---|---|
@@ -99,7 +109,7 @@ vibeaudio-light test             # every colour in turn
 vibeaudio-light status           # what is set and what is showing (--json for scripts)
 ```
 
-They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](../README.md#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
+They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](../README.md#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. `vibe --status`, `vibe --doctor` and `vibe --dashboard` show what the bulb is doing as well. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
 
 ## Behaviour
 

@@ -1,5 +1,5 @@
 "use strict";
-const { COLORS, hs, flag } = require("../colors");
+const { COLORS, hs, flag, address } = require("../colors");
 
 const PORT = 16021;
 
@@ -25,11 +25,12 @@ function create({ host, token, brightness = 100 } = {}, fetchFn = globalThis.fet
 }
 
 /** `init --driver nanoleaf --host <ip> [--token <t>]`: without a token, ask for one (hold power 5-7 s first). */
-async function init(args, fetchFn = globalThis.fetch) {
-  const host = flag(args, "--host");
+async function init(args, fetchFn = globalThis.fetch, { ui } = {}) {
+  const host = flag(args, "--host") || (ui && await ui.ask("The panel's IP address (your router lists it)", { check: address }));
   if (!host) throw new Error("give --host <the panel's IP address>");
   let token = flag(args, "--token");
   if (!token) {
+    if (ui) await ui.enter("Hold the panel's power button for 5 to 7 seconds, until the light flashes.");
     const r = await call(fetchFn, "POST", `http://${host}:${PORT}/api/v1/new`).catch((e) => {
       throw new Error(`${e.message}. Hold the power button 5-7 s until the light flashes, then run init again within 30 s`);
     });
@@ -41,5 +42,6 @@ async function init(args, fetchFn = globalThis.fetch) {
 
 module.exports = {
   create, init, platforms: ["darwin", "linux", "win32"], experimental: true,
+  label: "Nanoleaf panels on Wi-Fi (Shapes, Canvas, Elements, Lines)",
   reach: "same LAN as the panel. Matter Wi-Fi Essentials may work (sources disagree); Thread-only Essentials do not."
 };

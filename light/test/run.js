@@ -610,6 +610,157 @@ const slowDriver = (ms) => {
     await assert.rejects(init(["--code", "12345678"], air(...two)), /--id/);
     assert.strictEqual((await init(["--code", "12345678", "--id", "00b2"], air(...two))).device, "00000000000000b2");
     await assert.rejects(nb.create({}, air(one), quick).setState("done"), /init --driver nanoleaf-ble/);
+
+    // asked instead of flagged: pick, then a code of the right length, then one pairing
+    {
+      const answers = (...list) => ({ say: () => {}, choose: async (_q, items) => { const a = list.shift(); return items.findIndex((t) => t.startsWith(a)); },
+        ask: async (_q, { check }) => { for (;;) { const c = list.shift(); assert.ok(c, "asked once too often"); if (!check(c)) return c; } } });
+      const fresh = [fakeBulb(), fakeBulb({ dev: "00000000000000b2", model: "NL67", code: "12345678901" })];
+      const got = await nb.init(["--brightness", "40"], air(...fresh), { ...quick, ui: answers("00b2", "1234-5678", "1234-567-8901") });
+      assert.deepStrictEqual([got.device, got.brightness, fresh[0].connects, fresh[1].connects], ["00000000000000b2", 40, 0, 1], "a short code never reaches the bulb");
+      // A stopped Bluetooth module cannot scan again, so a failed try leaves it up for the next one.
+      const bulb = fakeBulb(), nobleFn = air(bulb), noble = nobleFn();
+      const scan = noble.startScanningAsync;
+      noble.startScanningAsync = async (...a) => { assert.ok(!noble.stopped, "BLEManager has already been cleaned up"); return scan(...a); };
+      await assert.rejects(nb.init([], nobleFn, { ...quick, ui: answers("87654321") }), /refused the setup code/);
+      assert.strictEqual(noble.stopped, 0);
+      assert.ok((await nb.init([], nobleFn, { ...quick, ui: answers("12345678") })).token);
+      assert.strictEqual(noble.stopped, 1);
+    }
+  }
+
+  // the guided setup and the menu: scripted answers, no terminal. A script that runs out fails the test.
+  {
+    const { guide, menu, terminal } = require("../src/guide");
+    const colors = require("../src/colors");
+    const DRIVERS = Object.fromEntries(["shortcuts", "matter", "nanoleaf", "hue", "govee", "ble", "nanoleaf-ble", "homekit-switch"].map((n) => [n, require("../src/drivers/" + n)]));
+    const script = (...answers) => {
+      const ui = { said: [], asked: [] };
+      const next = (q) => { ui.asked.push(q); assert.ok(answers.length, `unexpected question: ${q}`); const a = answers.shift(); if (a instanceof Error) throw a; return a; };
+      ui.say = (t) => { ui.said.push(t); };
+      ui.enter = async (t) => next(t);
+      ui.yes = async (q) => next(q);
+      ui.ask = async (q, { fallback = "", check = () => null } = {}) => { for (;;) { const a = next(q) || fallback; if (!check(a)) return a; } };
+      ui.choose = async (q, items) => { const a = next(q); const i = typeof a === "number" ? a : items.findIndex((t) => t.includes(a)); assert.ok(items[i], `${q}: no "${a}" in ${items}`); return i; };
+      ui.left = () => answers.length;
+      return ui;
+    };
+    const stop = () => Object.assign(new Error("stopped"), { stopped: true });
+    // store.js on a pretend file
+    const real = require("../src/store");
+    const fakeStore = (cfg = null, run = null) => ({
+      ...real, CONFIG: "light.json", cfg, writes: 0, exists() { return this.cfg !== null; }, running: () => run,
+      readConfig() { if (this.cfg === "damaged") throw new Error("light.json is damaged; it was left as it is"); return this.cfg; },
+      write(_f, v) { this.cfg = v; this.writes++; }, describe: () => "a light"
+    });
+    const run = (ui, store, over = {}) => guide({ ui, store, drivers: DRIVERS, platform: "darwin", test: async () => true, ...over });
+
+    for (const [id, d] of Object.entries(DRIVERS)) assert.ok(d.label, `${id} has a name for people`);
+    for (const state of [...Object.keys(colors.COLORS), "idle"]) assert.ok(colors.legend().includes(colors.MEANING[state][1]), state);
+
+    // An existing setup, or a damaged file, is kept unless the answer is yes, and never while the light runs.
+    const old = { driver: "nanoleaf-ble", options: { token: "SECRET", brightness: 70 } };
+    for (const cfg of [old, "damaged"]) {
+      const store = fakeStore(cfg), ui = script(false);
+      await run(ui, store);
+      assert.deepStrictEqual([store.cfg, store.writes, ui.left()], [cfg, 0, 0]);
+      assert.ok(/pairing/.test(ui.said.join()) && !/SECRET/.test(ui.said.join()));
+    }
+    await assert.rejects(run(script(true), fakeStore(old, { pid: 1 })), /Stop it first/);
+    // Stopping halfway, or giving up after an error, leaves the old one too.
+    for (const answers of [[true, "Hue", "50", stop()], [true, "Hue", "50", "192.168.1.2", stop()]]) {
+      const store = fakeStore(old);
+      await assert.rejects(run(script(...answers), store), /stopped/);
+      assert.strictEqual(store.writes, 0);
+    }
+
+    // Asked: which light (this platform's only), brightness, the driver's own questions; saved before the test.
+    {
+      const order = [], store = fakeStore();
+      const scans = [[], [{ ip: "1.1.1.1", sku: "H1" }, { ip: "2.2.2.2", sku: "H2" }]];
+      const govee = { ...DRIVERS.govee, init: (a, _d, o) => DRIVERS.govee.init(a, async () => scans.shift(), o) };
+      const ui = script("Govee", "0", "500", "40", "", true, "", "H2", true);
+      await run(ui, store, { drivers: { ...DRIVERS, govee }, platform: "linux", test: async () => { order.push(store.writes); return false; } });
+      assert.deepStrictEqual(store.cfg, { driver: "govee", options: { ip: "2.2.2.2", brightness: 40 } }, "nothing found, try again, two found, one picked");
+      assert.deepStrictEqual([order, ui.left()], [[1], 0], "saved before the colours are shown");
+      assert.match(ui.said.join("\n"), /The setup is saved; try again with: vibeaudio-light test/);
+      await assert.rejects(run(script("Shortcuts"), fakeStore(), { platform: "linux" }), /no "Shortcuts"/, "macOS only");
+    }
+    // no brightness for the two that have none; homekit-switch shows no colours before it is added in Home
+    {
+      const store = fakeStore(), log = console.log;
+      console.log = () => {};
+      try {
+        const hk = { ...DRIVERS["homekit-switch"], init: (a, _d, o) => DRIVERS["homekit-switch"].init(a, () => ({}), o) };
+        await run(script("virtual switches"), store, { drivers: { "homekit-switch": hk }, test: () => assert.fail("nothing to show yet") });
+      } finally { console.log = log; }
+      assert.strictEqual(store.cfg.driver, "homekit-switch");
+      await assert.rejects(DRIVERS["homekit-switch"].init([], () => { throw new Error("needs hap-nodejs"); }, { ui: script() }), /hap-nodejs/);
+      const names = ["vibe-idle", "vibe-working"].join("\n");
+      const all = "idle working waiting stuck done failed".split(" ").map((s) => "vibe-" + s).join("\n");
+      const lists = [names, all];
+      const sc = { ...shortcuts, init: (a) => shortcuts.init(a, async () => lists.shift()) };
+      const ui = script("Shortcuts", true, false);
+      store.cfg = null;
+      await run(ui, store, { drivers: { shortcuts: sc } });
+      assert.ok(ui.said.some((t) => /vibe-waiting/.test(t)), "names the ones to make");
+      assert.strictEqual(store.cfg.driver, "shortcuts");
+    }
+    // hue, nanoleaf, matter: the press comes before the request
+    {
+      const calls = [];
+      const ok = (body) => async (url) => (calls.push(url), { ok: true, status: 200, json: async () => body });
+      assert.strictEqual((await DRIVERS.hue.init([], ok([{ success: { username: "U" } }]), { ui: script("not an ip!", "10.0.0.2", "") })).bridge, "10.0.0.2");
+      assert.strictEqual((await DRIVERS.nanoleaf.init([], ok({ auth_token: "T" }), { ui: script("10.0.0.3", "") })).token, "T");
+      await assert.rejects(DRIVERS.hue.init([], () => assert.fail("asked too early"), { ui: script("10.0.0.2", stop()) }), /stopped/);
+      const sent = [];
+      const open = async () => ({ command: async (c, a) => (sent.push([c, a.code]), 9), close() {} });
+      assert.strictEqual((await matter.init([], open, { ui: script("", "", "1234") })).node, 9);
+      assert.deepStrictEqual(sent, [["commission_with_code", "1234"]]);
+    }
+    // ble: strongest first, nameless ones left out, stopped only once it is over
+    {
+      const seen = [["far", -90], ["near", -40], [null, -30]].map(([localName, rssi], i) => ({ id: "id" + i, rssi, advertisement: { localName } }));
+      const noble = Object.assign(new EventEmitter(), { state: "poweredOn", stopped: 0, stop() { this.stopped++; }, stopScanningAsync: async () => {} });
+      noble.startScanningAsync = async () => setTimeout(() => seen.forEach((p) => noble.emit("discover", p)), 1);
+      const got = await DRIVERS.ble.init(["--brightness", "30"], () => noble, { ui: script(0, "Triones"), scanMs: 20 });
+      assert.deepStrictEqual([got, noble.stopped], [{ kind: "triones", id: "id1", brightness: 30 }, 1]);
+    }
+
+    // the menu: sets up first, offers Start only while nothing runs, and never opens the bulb itself
+    {
+      const ran = [], store = fakeStore();
+      const again = async (c) => { ran.push(c); if (c === "init") store.cfg = old; return true; };
+      const change = async (what, v) => { ran.push([what, v]); };
+      const ui = script("Show every", "Brightness: 70%", "35", "Switch it off", "colours mean", "another", "Start");
+      assert.strictEqual(await menu({ ui, store, run: again, change }), true);
+      assert.deepStrictEqual(ran, ["init", "test", ["brightness", "35"], ["off", undefined], "init"]);
+      await assert.rejects(menu({ ui: script(), store: fakeStore(), run: async () => false, change }), /stopped/, "a setup that was given up ends it");
+      await assert.rejects(menu({ ui: script("Start"), store: fakeStore(old, { pid: 1 }), run: again, change }), /no "Start"/, "already running");
+      assert.strictEqual(await menu({ ui: script("Done"), store: fakeStore({ driver: "shortcuts", options: {}, off: true }), run: again, change }), false);
+    }
+
+    // the terminal itself: arrows, numbers, Enter, defaults, and an ending instead of silence
+    {
+      const input = Object.assign(new PassThrough(), { raw: false, setRawMode(on) { this.raw = on; } });
+      const output = new PassThrough();
+      let screen = "";
+      output.on("data", (d) => { screen += d; });
+      const ui = terminal({ input, output });
+      const type = async (promise, ...keys) => { for (const k of keys) { await sleep(10); input.write(k); } return promise; };
+      assert.strictEqual(await type(ui.choose("Pick", ["a", "b", "c"]), "\x1b[A", "\r"), 2, "up wraps");
+      assert.strictEqual(await type(ui.choose("Pick", ["a", "b", "c"]), "9", "x", "2"), 1, "a number picks at once, others do nothing");
+      assert.deepStrictEqual([input.raw, input.listenerCount("data")], [false, 0], "the terminal is given back");
+      assert.strictEqual(await type(ui.ask("Level", { fallback: "100", check: (a) => (a > 100 ? "too much" : null) }), "500\n", "\n"), "100");
+      assert.match(screen, /too much/);
+      assert.strictEqual(await type(ui.yes("Sure?", false), "maybe\n", "\n"), false);
+      assert.strictEqual(await type(ui.yes("Sure?", false), "Yes\n"), true);
+      await assert.rejects(type(ui.choose("Pick", ["a"]), "\x03"), (e) => e.stopped);
+      const asked = ui.ask("Last");
+      await sleep(10);
+      input.end();
+      await assert.rejects(asked, (e) => e.stopped && /nothing was changed/.test(e.message));
+    }
   }
 
   // light.json holds tokens: private, also when an older version left it readable
@@ -648,6 +799,11 @@ const slowDriver = (ms) => {
     const cli = (...args) => cp.spawnSync(process.execPath, [bin, ...args], { env, encoding: "utf8", timeout: 20000, killSignal: "SIGKILL" });
     const status = () => JSON.parse(cli("status", "--json").stdout);
 
+    // without a terminal nothing asks, or a script would wait forever
+    assert.deepStrictEqual([cli().status, cli("help").status, cli("--help").status, cli("nope").status], [0, 0, 0, 1]);
+    assert.match(cli().stdout, /all but shortcuts and homekit-switch take \[--brightness[^]*orange  an agent needs you/);
+    if (process.platform !== "darwin") assert.match(cli("init").stderr, /shortcuts driver runs on darwin only/);
+
     // nothing set up, and a damaged file: say so, write nothing
     assert.match(cli("brightness", "50").stderr, /init/);
     assert.ok(!fs.existsSync(file));
@@ -670,6 +826,9 @@ const slowDriver = (ms) => {
       await sleep(1200);
       assert.strictEqual(got.length, 3, "an old test request is not run at start");
       assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, running: true, shown: "working", error: null });
+      const { brightness, on, shown } = JSON.parse(fs.readFileSync(path.join(dir, "light-status.json"), "utf8"));
+      assert.deepStrictEqual([brightness, on, shown], [80, true, "working"], "what vibe --dashboard reads");
+      assert.ok(!/SECRET/.test(fs.readFileSync(path.join(dir, "light-status.json"), "utf8")));
       assert.ok(!/SECRET/.test(cli("status").stdout + cli("status", "--json").stdout));
       assert.match(cli("start").stderr, /already running/);
       assert.strictEqual(cli("brightness", "20").status, 0);

@@ -197,6 +197,8 @@ Which AI companion would you like to launch?
   7. Aider                (not found in PATH)
   8. Ollama (Llama 3)     (not found in PATH)
   9. Custom command...
+  10. 💡 Smart light...    (optional add-on: a bulb shows what your agents are doing)
+  11. ⚙️  Alerts & extras...
 
 Choose your sound vibe:
 ❯ 1. ☕ Lo-Fi Focus        — Warm Rhodes electric piano & Kalimba drops
@@ -217,6 +219,8 @@ Choose your volume level:
 ```
 
 **Press `p` to hear the highlighted genre** — auditioning is just a keypress, and moving on replaces it.
+
+**Smart light** says what the optional [`vibeaudio-light`](light/README.md) package does and installs it only if you say yes (`npm i -g vibeaudio-light`). Once it is there, the entry opens its own menu: set up a bulb, start it, brightness, on/off.
 
 Installed tools sort to the top, and the list is a shortcut rather than a compatibility list: **`vibe` wraps any command at all**, and "Custom command..." takes one you type.
 
@@ -713,7 +717,7 @@ vibe --events | jq --unbuffered -c 'select(.event != "state") | {status, event, 
 
 *Not covered yet: a macOS menu bar plugin (SwiftBar/xbar) and Linux desktop alerts. Neither has been run on a real setup, so neither is documented. `--notify` already raises a banner when a turn finishes or needs you.*
 
-**Smart bulb, no server.** The optional [`vibeaudio-light`](light/README.md) package follows the same stream and sets a bulb colour per state (a Nanoleaf Essentials bulb directly over Bluetooth, macOS Shortcuts for anything in Apple Home, or a Matter light). Once it is set up, the `/vibeaudio` pane has a Light card for brightness, on/off and a colour test. Experimental: only the Nanoleaf Bluetooth driver has run on a real bulb.
+**Smart bulb, no server.** The optional [`vibeaudio-light`](light/README.md) package follows the same stream and sets a bulb colour per state (a Nanoleaf Essentials bulb directly over Bluetooth, macOS Shortcuts for anything in Apple Home, or a Matter light). `vibe` offers to install it (**Smart light**), and `vibeaudio-light` on its own opens a menu that asks which bulb you have and sets it up. Then `vibe --status`, `vibe --doctor` and the dashboard say what the bulb shows, and the `/vibeaudio` pane has a Light card for brightness, on/off and a colour test. Experimental: only the Nanoleaf Bluetooth driver has run on a real bulb.
 
 *Verified on macOS arm64 with Node 24, tmux 3.7 and Starship 1.26 (the Home Assistant recipe: the request it sends, against a local stand-in server, was `{"status":"waiting","event":"waiting","project":"/work/api"}` on a permission dialog; not run against Home Assistant itself): the tmux and Starship segments showed `working`, `working ×2` and `waiting: web` and disappeared when idle; the `say` and webhook pipelines fired once per `waiting` event while the stream stayed open. Not run on Linux or Windows.*
 
@@ -725,9 +729,9 @@ The stream is a local file (`~/.vibeaudio/events.jsonl`, rotated at 256 KB), so 
 vibe --dashboard        # serves http://127.0.0.1:4747 and opens it
 ```
 
-![The VibeAudio dashboard: one waiting, one stuck and one working session, with the recent events below](docs/dashboard.png)
+![The VibeAudio dashboard: one waiting, one stuck and one working session, what the smart bulb shows, and the recent events below](docs/dashboard.png)
 
-One row per session (waiting first, then stuck, then working), with the project, the tool it's waiting on and how long it has been in that state, and a feed of recent events with failures and stuck sessions in red. It's built on `--events`, so it shows every agent VibeAudio hooks into, and it updates as things happen.
+One row per session (waiting first, then stuck, then working), with the project, the tool it's waiting on and how long it has been in that state, and a feed of recent events with failures and stuck sessions in red. It's built on `--events`, so it shows every agent VibeAudio hooks into, and it updates as things happen. With the optional [`vibeaudio-light`](light/README.md) installed there is one more line: the colour and state the bulb shows now, or that it is not running.
 
 It's **read-only and local**: it binds to `127.0.0.1` only, refuses any request whose `Host` isn't its own address (so a web page can't reach it through DNS rebinding), sends no CORS headers, and only answers `GET`, so there's nothing a page in another tab could trigger. It uses no external assets, and nothing leaves your machine. It runs in the foreground until Ctrl+C. `--port <n>` picks the port (4747 by default; if that's taken, a free one is used), and `--no-open` skips opening the browser.
 

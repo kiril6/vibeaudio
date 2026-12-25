@@ -27,6 +27,8 @@ function readConfig() {
   return cfg;
 }
 
+const exists = () => fs.existsSync(CONFIG);
+
 const isLevel = (n) => Number.isInteger(n) && n >= 1 && n <= 100;
 
 /** The settings that may change while `start` runs. `brightness` is null for a driver that has none. */
@@ -50,8 +52,9 @@ function running() {
   }
 }
 
-function report({ shown, error }) {
-  try { write(STATUS, { pid: process.pid, at: Date.now(), shown, error }); } catch (e) { /* the light matters more */ }
+/** `vibe --dashboard` reads this file too, so nothing secret goes in it. */
+function report({ shown, error, brightness = null, on }) {
+  try { write(STATUS, { pid: process.pid, at: Date.now(), shown, error, brightness, on }); } catch (e) { /* the light matters more */ }
 }
 
 function clearReport() {
@@ -81,4 +84,13 @@ async function heard(since) {
   }
 }
 
-module.exports = { CONFIG, write, readConfig, isLevel, settings, update, running, report, clearReport, follow, heard };
+/** The setup and what the bulb shows, in one line. Never the driver's options: they hold tokens. */
+function describe() {
+  const cfg = readConfig();
+  const set = settings(cfg);
+  const run = running();
+  return [cfg.driver, set.brightness === null ? null : `${set.brightness}%`, set.on ? "on" : "off",
+    !run ? "not running" : run.error ? `running, cannot reach the bulb: ${run.error}` : `running, showing ${run.shown || "nothing yet"}`].filter(Boolean).join(", ");
+}
+
+module.exports = { CONFIG, exists, write, readConfig, isLevel, settings, update, running, report, clearReport, follow, heard, describe };

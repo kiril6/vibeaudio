@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 "use strict";
+const { spawn } = require("child_process");
 const { STATES, Light } = require("../src/controller");
 const { readState, watch } = require("../src/watch");
 const { ephemeralReason } = require("../src/guard");
 const store = require("../src/store");
+const { legend } = require("../src/colors");
+const { guide, menu, terminal } = require("../src/guide");
 
-const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter"),
-  nanoleaf: require("../src/drivers/nanoleaf"),
-  hue: require("../src/drivers/hue"),
-  govee: require("../src/drivers/govee"),
-  ble: require("../src/drivers/ble"),
-  "nanoleaf-ble": require("../src/drivers/nanoleaf-ble"),
-  "homekit-switch": require("../src/drivers/homekit-switch")
-};
+// In the order the guided setup lists them.
+const DRIVERS = Object.fromEntries(["nanoleaf-ble", "shortcuts", "hue", "govee", "nanoleaf", "matter", "ble", "homekit-switch"]
+  .map((id) => [id, require(`../src/drivers/${id}`)]));
 const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bulb.
 
-  vibeaudio-light init [--driver <name>]   choose a driver and check it works
-      shortcuts                    (default) macOS Shortcuts, anything in Apple Home
+  vibeaudio-light                             a menu for everything below
+  vibeaudio-light init                        asks which light you have and sets it up
+  vibeaudio-light init --driver <name>        the same without questions:
+      shortcuts                    macOS Shortcuts, anything in Apple Home
       matter    --code <sharing code> | --node <id> [--url ws://...] [--endpoint 1]
       nanoleaf  --host <ip> [--token <t>]        hold power 5-7 s first for a token
       hue       --bridge <ip> [--user <u>] [--light <id>]   press the link button first
@@ -24,13 +24,15 @@ const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bul
       ble       --scan | --id <id> [--kind elk|triones]
       nanoleaf-ble  --code <setup code> [--id <id>] | --scan   Essentials bulbs, no hub
       homekit-switch                             virtual switches per state
-      all take [--brightness 1-100]
+      all but shortcuts and homekit-switch take [--brightness 1-100]
   vibeaudio-light start                       follow \`vibe --events\` (needs vibe --install-hooks)
   vibeaudio-light brightness <1-100>          working and done show at half of it
   vibeaudio-light off | on                    keep the bulb dark, or follow the agents again
   vibeaudio-light test [--running]            show every colour (--running: only through a running start)
   vibeaudio-light status [--json]             what is set and what is showing
   brightness, off, on and test reach a running \`start\` at once.
+
+${legend()}
 
 Drivers: ${Object.keys(DRIVERS).join(", ")}. Config: ${store.CONFIG}`;
 
@@ -55,8 +57,34 @@ const requireInstalled = () => {
   if (why) die(`running from the ${why}. Install it first: npm i -g vibeaudio-light`);
 };
 
+const onTerminal = () => process.stdin.isTTY && process.stdout.isTTY;
+
+/** This program again, on the same terminal. Resolves to whether it went well; Ctrl+C is the child's. */
+function again(cmd) {
+  const wait = () => {};
+  process.on("SIGINT", wait);
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [__filename, cmd], { stdio: "inherit" });
+    child.on("error", () => resolve(false));
+    child.on("close", (code) => resolve(code === 0));
+  }).finally(() => process.removeListener("SIGINT", wait));
+}
+
+async function openMenu() {
+  if (!onTerminal()) return console.log(HELP);
+  console.log("\n\x1b[1m\x1b[35m💡 VibeAudio Light\x1b[0m\n");
+  const change = (what, value) => ({ brightness, on, off })[what]([value]);
+  if (!(await menu({ ui: terminal(), store, run: again, change }))) return;
+  console.log("Following your agents. Ctrl+C stops it and switches the bulb off.");
+  return start();
+}
+
 async function init(args) {
   requireInstalled();
+  if (!args.length && onTerminal()) {
+    await guide({ ui: terminal(), drivers: DRIVERS, store, test: () => again("test") });
+    process.exit(0); // a Bluetooth module would keep it alive
+  }
   const i = args.indexOf("--driver");
   const id = i >= 0 ? args[i + 1] : "shortcuts";
   const mod = DRIVERS[id];
@@ -85,6 +113,7 @@ async function test(args) {
   }
   await driver.setState("idle");
   await driver.close();
+  process.exit(0); // the ble driver's module would keep it alive
 }
 
 async function change(what, fn) {
@@ -112,8 +141,7 @@ async function status(args) {
   const run = store.running();
   const out = { v: 1, driver: cfg.driver, brightness: set.brightness, on: set.on, running: !!run, shown: run ? run.shown : null, error: run ? run.error : null };
   if (args.includes("--json")) return console.log(JSON.stringify(out));
-  console.log([out.driver, out.brightness === null ? null : `${out.brightness}%`, out.on ? "on" : "off",
-    out.running ? out.error ? `running, cannot reach the bulb: ${out.error}` : `running, showing ${out.shown || "nothing yet"}` : `not running (${START})`].filter(Boolean).join(", "));
+  console.log(store.describe() + (run ? "" : ` (${START})`));
 }
 
 async function start() {
@@ -155,8 +183,8 @@ async function start() {
 
 const [cmd, ...rest] = process.argv.slice(2);
 const cmds = { init, test, start, brightness, on, off, status };
-if (!Object.hasOwn(cmds, cmd || "")) {
+if (cmd && !Object.hasOwn(cmds, cmd)) {
   console.log(HELP);
-  process.exit(cmd && cmd !== "--help" ? 1 : 0);
+  process.exit(["help", "--help", "-h"].includes(cmd) ? 0 : 1);
 }
-cmds[cmd](rest).catch((e) => die(e.message));
+(cmd ? cmds[cmd](rest) : openMenu()).catch((e) => die(e.message));

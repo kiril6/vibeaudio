@@ -16,7 +16,7 @@
 // OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 const crypto = require("crypto");
 const { COLORS, hs, flag } = require("../colors");
-const { find } = require("./ble");
+const { find, NOTE } = require("./ble");
 
 const SETUP = "6d2adfda9aea11eabb370242ac130002";
 const COMMAND = "6d2adda09aea11eabb370242ac130002";
@@ -186,37 +186,48 @@ function create({ device, token, brightness = 100 } = {}, nobleFn = loadNoble, {
 }
 
 /** `--scan` lists bulbs in range; `--code <setup code> [--id <last 4>]` pairs one. */
-async function init(args, nobleFn = loadNoble, { scanMs = 20000, stepMs = 15000, log = console.log } = {}) {
-  const code = (flag(args, "--code") || "").replace(/\D/g, "");
+async function init(args, nobleFn = loadNoble, { scanMs = 20000, stepMs = 15000, log = console.log, ui } = {}) {
+  const digitsOf = (text) => (text || "").replace(/\D/g, "");
+  let code = digitsOf(flag(args, "--code"));
   const brightness = Number(flag(args, "--brightness") || 100);
   if (!Number.isInteger(brightness) || brightness < 1 || brightness > 100) throw new Error("--brightness is a whole number from 1 to 100");
-  if (!code && !args.includes("--scan")) throw new Error("run with --code <setup code>, the digits printed on the bulb beside the QR code (--scan lists bulbs in range)");
+  if (!code && !ui && !args.includes("--scan")) throw new Error("run with --code <setup code>, the digits printed on the bulb beside the QR code (--scan lists bulbs in range)");
+  if (ui) ui.say(NOTE);
   const noble = nobleFn();
+  let done = !ui; // a stopped noble cannot scan again, so it stays up for the next try
   try {
     log(`Looking for bulbs for ${scanMs / 1000} s ...`);
     const all = await scan(noble, scanMs);
-    const list = all.map((b) => `${shortId(b)}  ${b.model}, firmware ${b.firmware.join(".")}, ${b.p.rssi} dBm`).join("\n  ");
+    const line = (b) => `${shortId(b)}  ${b.model}, firmware ${b.firmware.join(".")}, ${b.p.rssi} dBm`;
+    const list = all.map(line).join("\n  ");
     if (args.includes("--scan")) throw new Error(`in range:\n  ${list}`);
     const id = flag(args, "--id");
-    const picked = id ? all.filter((b) => b.device.endsWith(id.toLowerCase())) : all;
+    let picked = id ? all.filter((b) => b.device.endsWith(id.toLowerCase())) : all;
+    if (ui && picked.length > 1) picked = [picked[await ui.choose("Which bulb?", picked.map(line))]];
     if (picked.length !== 1) throw new Error(`pick one bulb with --id:\n  ${list}`);
     const [{ p, model, device }] = picked;
     const digits = MODELS[model] ? 11 : 8;
+    if (ui && !code) {
+      ui.say(`Found ${line(picked[0])}. Pairing uses one of the bulb's few pairings, and only a factory reset of the bulb undoes it.`);
+      code = digitsOf(await ui.ask(`Setup code, the ${digits} digits printed on the bulb beside the QR code`, { check: (a) => (digitsOf(a).length === digits ? null : `It has ${digits} digits.`) }));
+    }
     if (code.length !== digits) throw new Error(`the setup code of an ${model} has ${digits} digits`);
-    log("Pairing. Only a factory reset of the bulb can undo this, and the bulb takes a limited number of pairings.");
+    log(ui ? "Pairing ..." : "Pairing. Only a factory reset of the bulb can undo this, and the bulb takes a limited number of pairings.");
     const { reply } = await open(p, 3, Buffer.from(code), stepMs);
     // Nothing may fail from here on: the pairing is spent, and the token exists only here.
     await hangUp(p);
     if (reply.length === 1 && reply[0] === 0x86) throw new Error("the bulb takes no more pairings; only a factory reset frees them");
     if (!reply.length) throw new Error("the bulb refused the setup code");
+    done = true;
     return { device, token: reply.toString("hex"), brightness };
   } finally {
-    noble.stop();
+    if (done) noble.stop();
   }
 }
 
 module.exports = {
   create, init, parseAdvert, keystream, message, u16,
   platforms: ["darwin", "linux", "win32"], experimental: true,
+  label: "Nanoleaf Essentials bulb, over Bluetooth",
   reach: "Bluetooth range of the bulb, from this computer; no hub. Needs @stoprocent/noble and Bluetooth permission for the app that starts it. The setup code is not saved; the pairing token is."
 };

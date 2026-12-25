@@ -17,15 +17,17 @@
 const http = require("http");
 const crypto = require("crypto");
 const hooks = require("./hooks");
+const { lightState, describeLight, LIGHTS } = require("./light");
 
 const DEFAULT_PORT = 4747;
 const MAX_CLIENTS = 20;
 const HEARTBEAT_MS = 15000;
 const BACKLOG_LINES = 25;
+const LIGHT_POLL_MS = 1000;
 
 const STYLE = `
-:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#14171c;--dim:#667085;--line:#e3e6ea;--work:#1a7f4b;--wait:#b45309;--stuck:#c0262d;--idle:#98a2b3}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#e8ebf0;--dim:#8b95a5;--line:#262c36;--work:#4cc38a;--wait:#f5a524;--stuck:#ff6b72;--idle:#667085}}
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#14171c;--dim:#667085;--line:#e3e6ea;--work:#0b69c7;--wait:#b45309;--stuck:#c0262d;--idle:#98a2b3}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#e8ebf0;--dim:#8b95a5;--line:#262c36;--work:#5aa9ff;--wait:#f5a524;--stuck:#ff6b72;--idle:#667085}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:20px}
@@ -37,6 +39,7 @@ h1{font-size:20px;margin:0}h2{font-size:13px;letter-spacing:.06em;text-transform
 .path{color:var(--dim);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis}.time{color:var(--dim);font-variant-numeric:tabular-nums;font-size:13px}
 .working .state{color:var(--work)}.waiting .state{color:var(--wait)}.stuck .state{color:var(--stuck)}
 .waiting{background:color-mix(in srgb,var(--wait) 9%,transparent)}.stuck{background:color-mix(in srgb,var(--stuck) 9%,transparent)}
+#light{display:flex;align-items:center;gap:10px;padding:12px 14px}#light[hidden]{display:none}#bulb{width:12px;height:12px;border-radius:50%;border:1px solid var(--idle)}#lightmore{margin-left:auto;color:var(--dim);font-size:13px}
 .empty{padding:20px 14px;color:var(--dim)}
 li{list-style:none;display:grid;grid-template-columns:72px 96px 1fr;gap:10px;padding:7px 14px;border-top:1px solid var(--line);font-size:13px}
 ul{margin:0;padding:0}li:first-child{border-top:0}li .t{color:var(--dim);font-variant-numeric:tabular-nums}li.bad{color:var(--stuck)}li.attn{color:var(--wait)}
@@ -88,10 +91,19 @@ function addEvent(e) {
   while (list.children.length > 60) list.lastChild.remove();
 }
 
+function renderLight(l) {
+  $("light").hidden = $("lighthead").hidden = !l;
+  if (!l) return;
+  $("bulb").style.background = l.color || "transparent";
+  $("lighttext").textContent = l.text;
+  $("lightmore").textContent = l.more;
+}
+
 const es = new EventSource("/events");
 es.addEventListener("state", (m) => renderState(JSON.parse(m.data)));
 es.addEventListener("event", (m) => addEvent(JSON.parse(m.data)));
 es.addEventListener("backlog", (m) => JSON.parse(m.data).forEach(addEvent));
+es.addEventListener("light", (m) => renderLight(JSON.parse(m.data)));
 es.onopen = () => { $("conn").textContent = "live"; };
 es.onerror = () => { $("conn").textContent = "reconnecting…"; };
 setInterval(paint, 1000);
@@ -100,6 +112,7 @@ setInterval(paint, 1000);
 const BODY = `<main>
 <header><h1>VibeAudio</h1><span id="status" aria-live="polite">idle</span><span id="conn">connecting…</span></header>
 <h2>Sessions</h2><div class="card" id="sessions"></div>
+<h2 id="lighthead" hidden>Light</h2><div class="card" id="light" hidden><span id="bulb" aria-hidden="true"></span><span id="lighttext"></span><span id="lightmore"></span></div>
 <h2>Recent events</h2><div class="card"><ul id="feed"></ul></div>
 </main>`;
 
@@ -150,8 +163,17 @@ function createDashboard() {
         send("event", line);
         send("state", hooks.agentState()); // an event says what changed; the page wants the list
       });
+      let light;
+      const sendLight = () => {
+        const l = lightState();
+        const now = l && { ...describeLight(l), color: l.running && l.reachable && l.on ? LIGHTS[l.shown] || null : null };
+        if (JSON.stringify(now) !== light) send("light", now);
+        light = JSON.stringify(now);
+      };
+      sendLight();
+      const lightPoll = setInterval(sendLight, LIGHT_POLL_MS); // the bulb changes after the event does
       const beat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_MS);
-      const client = { res, stop: () => { clearInterval(follower); clearInterval(beat); clients.delete(client); } };
+      const client = { res, stop: () => { clearInterval(follower); clearInterval(beat); clearInterval(lightPoll); clients.delete(client); } };
       clients.add(client);
       req.on("close", client.stop);
       return;

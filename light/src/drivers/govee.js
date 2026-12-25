@@ -46,10 +46,12 @@ function scan(ms = 3000, target = SCAN) {
 }
 
 /** `init --driver govee [--ip <ip>]`: without an ip, scan the LAN. */
-async function init(args, scanFn = scan) {
+async function init(args, scanFn = scan, { ui } = {}) {
   let ip = flag(args, "--ip");
   if (!ip) {
-    const devices = await scanFn();
+    if (ui) await ui.enter("Switch LAN control on for the light in the Govee app.");
+    let devices = await scanFn();
+    if (ui && devices.length > 1) devices = [devices[await ui.choose("Which light?", devices.map((d) => `${d.sku} at ${d.ip}`))]];
     if (devices.length !== 1) {
       throw new Error(devices.length
         ? `found ${devices.map((d) => `${d.ip} (${d.sku})`).join(", ")}: pick one with --ip`
@@ -62,5 +64,6 @@ async function init(args, scanFn = scan) {
 
 module.exports = {
   create, init, scan, platforms: ["darwin", "linux", "win32"], experimental: true,
+  label: "Govee light on your network",
   reach: "same LAN as the light, with LAN control switched on for it in the Govee app (lights only)."
 };
