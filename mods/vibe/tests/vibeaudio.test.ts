@@ -616,3 +616,16 @@ test('light takes 1-100, on, off and test, and nothing else', async ($, on) => {
   expect(s.lit.length).toBe(n)
   expect(s.toasts[s.toasts.length - 1]).toBe('Usage: /vibeaudio light <1-100>|on|off|test')
 })
+
+test('the Light card draws on the Desktop app, lit and switched off', async ($, on) => {
+  const bulb = { ...BULB }
+  const s = await boot($, on, { light: bulb })
+  await run($, '')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /red . needs you/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', color: '#DC2626' })).toBeDefined()
+  expect((await ui.find({ key: 'light-up' }))?.props.label).toBe('Light +')
+  bulb.on = false
+  await s.clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: /switched off/ })).toBeDefined()
+})

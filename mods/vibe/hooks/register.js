@@ -809,7 +809,7 @@ export function register(on) {
           ]),
         ]),
         ...(light ? [panel(Box, Text, 'LIGHT', INK.pink, [
-          Text({ wrap: 'truncate-end', children: [Text({ color: lightLine().color, children: ['\u25cf '] }), lightLine().text, ...(light.running && light.on && !light.error ? [Text({ dimColor: true, children: ['   following your agents'] })] : [])] }),
+          Text({ wrap: 'truncate-end', children: [Text({ ...(lightLine().color ? { color: lightLine().color } : { dimColor: true }), children: ['\u25cf '] }), lightLine().text, ...(light.running && light.on && !light.error ? [Text({ dimColor: true, children: ['   following your agents'] })] : [])] }),
           ...(light.brightness === null ? [] : [Box({
             flexDirection: 'row',
             columnGap: 2,
