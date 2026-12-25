@@ -14,12 +14,12 @@ const send = (ip, port, msg) =>
 /** Govee's LAN API: UDP JSON, no reply to control commands. LAN control must be on in the Govee app. */
 function create({ ip, port = CONTROL_PORT, brightness = 100 } = {}) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       if (!ip) throw new Error("no Govee device saved: run vibeaudio-light init --driver govee");
       if (state === "idle") return send(ip, port, { cmd: "turn", data: { value: 0 } });
       const [r, g, b] = rgb(COLORS[state]);
       await send(ip, port, { cmd: "turn", data: { value: 1 } });
-      await send(ip, port, { cmd: "brightness", data: { value: brightness } });
+      await send(ip, port, { cmd: "brightness", data: { value: level } });
       await send(ip, port, { cmd: "colorwc", data: { color: { r, g, b }, colorTemInKelvin: 0 } });
     },
     close: async () => {}

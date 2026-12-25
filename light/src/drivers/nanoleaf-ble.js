@@ -148,11 +148,11 @@ function create({ device, token, brightness = 100 } = {}, nobleFn = loadNoble, {
     link = null;
     if (old) await hangUp(old.p);
   };
-  const show = async (state) => {
+  const show = async (state, level = brightness) => {
     if (!device || !token) throw new Error("no bulb paired: run vibeaudio-light init --driver nanoleaf-ble --code <setup code>");
     const { h, s } = state === "idle" ? {} : hs(COLORS[state]);
     const commands = state === "idle" ? [["lb/0/oo", Buffer.from([0])]]
-      : [["lb/0/hu", u16(Math.round(h))], ["lb/0/sa", u16(Math.round(s * 100))], ["lb/0/pb", u16(brightness)], ["lb/0/oo", Buffer.from([1])]];
+      : [["lb/0/hu", u16(Math.round(h))], ["lb/0/sa", u16(Math.round(s * 100))], ["lb/0/pb", u16(level)], ["lb/0/oo", Buffer.from([1])]];
     if (link && link.p.state !== "connected") await drop(); // it went while nothing changed
     // What we know may be stale (the computer slept): then look for the bulb and try once more.
     for (let known = !!bulb; ; known = false) {
@@ -176,7 +176,8 @@ function create({ device, token, brightness = 100 } = {}, nobleFn = loadNoble, {
   // One at a time: the keystream is shared, and Light.close() asks for idle during a running change.
   const serial = (fn) => (queue = queue.then(fn, fn));
   return {
-    setState: (state) => serial(() => show(state)),
+    fast: true, // about 110 ms a change on an open connection
+    setState: (state, level) => serial(() => show(state, level)),
     close: () => serial(async () => {
       await drop();
       if (noble) noble.stop();

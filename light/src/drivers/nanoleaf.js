@@ -12,12 +12,12 @@ async function call(fetchFn, method, url, body) {
 /** Nanoleaf's local HTTP API (port 16021): panels, Canvas, Shapes, Elements, Lines. */
 function create({ host, token, brightness = 100 } = {}, fetchFn = globalThis.fetch) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       if (!host || !token) throw new Error("no Nanoleaf saved: run vibeaudio-light init --driver nanoleaf --host <ip>");
       const { h, s } = state === "idle" ? {} : hs(COLORS[state]);
       const body = state === "idle"
         ? { on: { value: false } }
-        : { on: { value: true }, brightness: { value: brightness }, hue: { value: Math.round(h) % 360 }, sat: { value: Math.round(s * 100) } };
+        : { on: { value: true }, brightness: { value: level }, hue: { value: Math.round(h) % 360 }, sat: { value: Math.round(s * 100) } };
       await call(fetchFn, "PUT", `http://${host}:${PORT}/api/v1/${token}/state`, body);
     },
     close: async () => {}

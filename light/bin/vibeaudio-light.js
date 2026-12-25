@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 "use strict";
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
 const { STATES, Light } = require("../src/controller");
 const { readState, watch } = require("../src/watch");
 const { ephemeralReason } = require("../src/guard");
+const store = require("../src/store");
 
 const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: require("../src/drivers/matter"),
   nanoleaf: require("../src/drivers/nanoleaf"),
@@ -15,7 +13,6 @@ const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: requir
   "nanoleaf-ble": require("../src/drivers/nanoleaf-ble"),
   "homekit-switch": require("../src/drivers/homekit-switch")
 };
-const CONFIG = path.join(os.homedir(), ".vibeaudio", "light.json");
 const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bulb.
 
   vibeaudio-light init [--driver <name>]   choose a driver and check it works
@@ -28,19 +25,27 @@ const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bul
       nanoleaf-ble  --code <setup code> [--id <id>] | --scan   Essentials bulbs, no hub
       homekit-switch                             virtual switches per state
       all take [--brightness 1-100]
-  vibeaudio-light test                        cycle the bulb through every state
   vibeaudio-light start                       follow \`vibe --events\` (needs vibe --install-hooks)
+  vibeaudio-light brightness <1-100>          working and done show at half of it
+  vibeaudio-light off | on                    keep the bulb dark, or follow the agents again
+  vibeaudio-light test [--running]            show every colour (--running: only through a running start)
+  vibeaudio-light status [--json]             what is set and what is showing
+  brightness, off, on and test reach a running \`start\` within a second.
 
-Drivers: ${Object.keys(DRIVERS).join(", ")}. Config: ${CONFIG}`;
+Drivers: ${Object.keys(DRIVERS).join(", ")}. Config: ${store.CONFIG}`;
 
 const die = (msg) => {
   console.error(`vibeaudio-light: ${msg}`);
   process.exit(1);
 };
 
-function loadDriver() {
-  let cfg;
-  try { cfg = JSON.parse(fs.readFileSync(CONFIG, "utf8")); } catch (e) { die("no driver chosen yet. Run: vibeaudio-light init"); }
+const START = "vibeaudio-light start";
+
+function loadConfig() {
+  try { return store.readConfig(); } catch (e) { return die(e.message); }
+}
+
+function loadDriver(cfg = loadConfig()) {
   return DRIVERS[cfg.driver] ? DRIVERS[cfg.driver].create(cfg.options) : die(`unknown driver "${cfg.driver}". Run: vibeaudio-light init`);
 }
 
@@ -58,15 +63,19 @@ async function init(args) {
   if (!mod) die(`unknown driver "${id}" (have: ${Object.keys(DRIVERS).join(", ")})`);
   if (!mod.platforms.includes(process.platform)) die(`the ${id} driver runs on ${mod.platforms.join(", ")} only`);
   const options = await mod.init(args).catch((e) => die(e.message));
-  fs.mkdirSync(path.dirname(CONFIG), { recursive: true });
-  // Options hold tokens: private, and never half-written over a pairing that cannot be repeated.
-  fs.writeFileSync(CONFIG + ".tmp", JSON.stringify({ driver: id, options }, null, 2) + "\n", { mode: 0o600 });
-  fs.renameSync(CONFIG + ".tmp", CONFIG);
+  store.write(store.CONFIG, { driver: id, options });
   console.log(`Saved driver "${id}"${mod.experimental ? " (experimental)" : ""}. Try: vibeaudio-light test\nReach: ${mod.reach}`);
 }
 
-async function test() {
-  const driver = loadDriver();
+async function test(args) {
+  const cfg = loadConfig();
+  // The running process holds the bulb's only connection, so it has to be the one to show them.
+  if (store.running()) {
+    store.update((c) => { c.test = Date.now(); });
+    return console.log("The running light is showing every colour now.");
+  }
+  if (args.includes("--running")) die(`the light is not running. Start it in a terminal: ${START}`);
+  const driver = loadDriver(cfg);
   for (const s of STATES) {
     const t = Date.now();
     process.stdout.write(`${s} ... `);
@@ -78,13 +87,55 @@ async function test() {
   await driver.close();
 }
 
+function change(what, fn) {
+  try { store.update(fn); } catch (e) { die(e.message); }
+  console.log(store.running() ? what : `${what} (saved; the light is not running: ${START})`);
+}
+
+async function brightness([arg]) {
+  const n = Number(arg);
+  if (!/^\d+$/.test(arg || "") || !store.isLevel(n)) die("brightness is a whole number from 1 to 100");
+  const cfg = loadConfig();
+  if (store.settings(cfg).brightness === null) die(`the ${cfg.driver} driver has no brightness setting`);
+  change(`Brightness: ${n}%`, (c) => { c.options.brightness = n; });
+}
+
+const on = async () => change("Light: on", (c) => { delete c.off; });
+const off = async () => change("Light: off until you switch it on", (c) => { c.off = true; });
+
+/** Reads two files; never touches the bulb, and never prints the driver's options (tokens). */
+async function status(args) {
+  const cfg = loadConfig();
+  const set = store.settings(cfg);
+  const run = store.running();
+  const out = { v: 1, driver: cfg.driver, brightness: set.brightness, on: set.on, running: !!run, shown: run ? run.shown : null, error: run ? run.error : null };
+  if (args.includes("--json")) return console.log(JSON.stringify(out));
+  console.log([out.driver, out.brightness === null ? null : `${out.brightness}%`, out.on ? "on" : "off",
+    out.running ? out.error ? `running, cannot reach the bulb: ${out.error}` : `running, showing ${out.shown || "nothing yet"}` : `not running (${START})`].filter(Boolean).join(", "));
+}
+
 async function start() {
   requireInstalled();
-  const driver = loadDriver();
+  const already = store.running();
+  if (already) die(`already running (pid ${already.pid})`);
+  const cfg = loadConfig();
+  const driver = loadDriver(cfg);
   const first = await readState().catch((e) => die(e.message));
-  const light = new Light(driver, { log: (m) => console.error(`vibeaudio-light: ${m}`) });
+  const log = (m) => console.error(`vibeaudio-light: ${m}`);
+  const set = store.settings(cfg);
+  const light = new Light(driver, { brightness: set.brightness || undefined, on: set.on, log, onChange: store.report });
+  process.on("exit", store.clearReport);
+  store.report(light);
+  setInterval(() => store.report(light), 10000);
+  if (!set.on) log("switched off; vibeaudio-light on brings it back");
+  let tested = set.test; // an old request is not a new one
+  store.follow((s) => {
+    light.configure({ brightness: s.brightness || undefined, on: s.on });
+    if (s.test !== tested) light.demo();
+    tested = s.test;
+  });
   light.event(first.status);
-  const stop = watch(light, { log: (m) => console.error(`vibeaudio-light: ${m}`) });
+  const stop = watch(light, { log });
   let quitting = false;
   const quit = async () => {
     if (quitting) process.exit(1);
@@ -100,8 +151,8 @@ async function start() {
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-const cmds = { init, test, start };
-if (!cmds[cmd]) {
+const cmds = { init, test, start, brightness, on, off, status };
+if (!Object.hasOwn(cmds, cmd || "")) {
   console.log(HELP);
   process.exit(cmd && cmd !== "--help" ? 1 : 0);
 }

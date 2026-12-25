@@ -68,12 +68,12 @@ function create(options, open = connect) {
   const o = { ...DEFAULTS, ...options };
   const t = { transitionTime: o.transition, optionsMask: {}, optionsOverride: {} };
   return {
-    async setState(state) {
+    async setState(state, percent = o.brightness) {
       if (!Number.isInteger(o.node)) throw new Error("no Matter node saved: run vibeaudio-light init --driver matter");
       const c = await open(o.url);
       try {
         if (state === "idle") return void (await c.command("device_command", cmd(o, 6, "off")));
-        await c.command("device_command", cmd(o, 8, "moveToLevelWithOnOff", { level: level(o.brightness), ...t }));
+        await c.command("device_command", cmd(o, 8, "moveToLevelWithOnOff", { level: level(percent), ...t }));
         await c.command("device_command", cmd(o, 768, "moveToHueAndSaturation", { ...hueSat(COLORS[state]), ...t }));
       } finally {
         c.close();

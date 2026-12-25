@@ -10,13 +10,13 @@ async function call(fetchFn, method, url, body) {
 /** Philips Hue through the Bridge's local HTTP API (v1). `light` omitted = every light (group 0). */
 function create({ bridge, user, light, brightness = 100 } = {}, fetchFn = globalThis.fetch) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       if (!bridge || !user) throw new Error("no Hue Bridge saved: run vibeaudio-light init --driver hue --bridge <ip>");
       const target = light ? `lights/${light}/state` : "groups/0/action";
       let body = { on: false };
       if (state !== "idle") {
         const { h, s } = hs(COLORS[state]);
-        body = { on: true, hue: Math.round((h / 360) * 65535) % 65536, sat: Math.round(s * 254), bri: Math.max(1, Math.round((brightness * 254) / 100)) };
+        body = { on: true, hue: Math.round((h / 360) * 65535) % 65536, sat: Math.round(s * 254), bri: Math.max(1, Math.round((level * 254) / 100)) };
       }
       const r = await call(fetchFn, "PUT", `http://${bridge}/api/${user}/${target}`, body);
       const err = Array.isArray(r) && r.find((x) => x.error);

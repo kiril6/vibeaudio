@@ -2,7 +2,7 @@
 const assert = require("assert");
 const { EventEmitter } = require("events");
 const { PassThrough } = require("stream");
-const { mapEvent, Light } = require("../src/controller");
+const { mapEvent, flashFor, Light } = require("../src/controller");
 const { watch } = require("../src/watch");
 const shortcuts = require("../src/drivers/shortcuts");
 const matter = require("../src/drivers/matter");
@@ -83,6 +83,170 @@ const slowDriver = (ms) => {
     await until(() => l.shown === "working");
     await l.close();
     assert.strictEqual(d.calls[d.calls.length - 1], "idle");
+  }
+
+  // flashFor: what gets a short flash on a fast bulb
+  assert.strictEqual(flashFor({ event: "finished", status: "working", outcome: "success" }), "done", "one of several finished");
+  assert.strictEqual(flashFor({ event: "finished", status: "working", outcome: "failure" }), "failed");
+  assert.strictEqual(flashFor({ event: "finished", status: "idle", outcome: "success" }), null, "the last one is held, not flashed");
+  assert.strictEqual(flashFor({ event: "finished", status: "waiting", outcome: "success" }), null, "red stays red");
+  assert.deepStrictEqual(["success", "failure", "attention"].map((outcome) => flashFor({ event: "announced", outcome, status: "idle" })), ["done", "failed", "waiting"]);
+  assert.strictEqual(flashFor({ event: "announced", outcome: "constructor" }), null);
+  assert.strictEqual(flashFor(null), null);
+
+  // A fast bulb, recording [state, level] of every change.
+  const fastDriver = (ms = 1) => {
+    const d = { fast: true, calls: [], fail: false, close: async () => {} };
+    d.setState = async (s, level) => { d.calls.push([s, level]); await sleep(ms); if (d.fail) throw new Error("no reply"); };
+    return d;
+  };
+  const last = (d) => d.calls[d.calls.length - 1];
+
+  // levels: working and done are half of the set brightness, the urgent ones all of it; a change applies at once
+  {
+    const d = fastDriver();
+    const l = new Light(d, { brightness: 60 });
+    for (const [state, level] of [["working", 30], ["waiting", 60], ["stuck", 60], ["done", 30], ["failed", 60]]) {
+      l.event(state);
+      await until(() => l.shown === state);
+      assert.deepStrictEqual(last(d), [state, level]);
+    }
+    l.configure({ brightness: 1 });
+    await until(() => last(d)[1] === 1);
+    l.event("working");
+    await until(() => l.shown === "working");
+    assert.deepStrictEqual(last(d), ["working", 1], "never 0: that is off");
+    const n = d.calls.length;
+    l.configure({ brightness: 1, on: true });
+    await sleep(20);
+    assert.strictEqual(d.calls.length, n, "an unchanged setting sends nothing");
+    await l.close();
+  }
+
+  // a flash comes back to what was showing; anything new cuts it short; a slow bulb never flashes
+  {
+    const d = fastDriver();
+    const l = new Light(d, { brightness: 100, flashMs: 60 });
+    l.event("working");
+    await until(() => l.shown === "working");
+    l.event("working", "done");
+    await until(() => l.shown === "done");
+    assert.deepStrictEqual(last(d), ["done", 100], "a flash is full brightness");
+    await until(() => l.shown === "working");
+    l.event(null, "failed");
+    await until(() => l.shown === "failed");
+    l.event("waiting");
+    await until(() => l.shown === "waiting", 40);
+    l.event(null, "done"); // vibe --announce while waiting: flash, then red again
+    await until(() => l.shown === "done");
+    await until(() => l.shown === "waiting");
+    l.event(null, "waiting"); // the same colour: nothing to send, and it must still end
+    await until(() => l.flash === null);
+    await l.close();
+
+    const s = slowDriver(1);
+    const slow = new Light(s, { flashMs: 10 });
+    slow.event("working", "done");
+    await sleep(30);
+    assert.deepStrictEqual(s.calls, ["working"]);
+    await slow.close();
+  }
+
+  // waiting pulses after a while, and stops when the wait ends
+  {
+    const d = fastDriver();
+    const l = new Light(d, { brightness: 80, pulseAfterMs: 40, pulseMs: 15 });
+    l.event("waiting");
+    await until(() => l.shown === "waiting");
+    assert.strictEqual(d.calls.length, 1);
+    await until(() => d.calls.length >= 4);
+    assert.deepStrictEqual(d.calls.slice(0, 4), [["waiting", 80], ["waiting", 20], ["waiting", 80], ["waiting", 20]]);
+    l.event("working");
+    await until(() => l.shown === "working");
+    const n = d.calls.length;
+    await sleep(60);
+    assert.strictEqual(d.calls.length, n, "no pulse after the wait");
+    l.event("waiting");
+    await until(() => l.shown === "waiting");
+    assert.deepStrictEqual(last(d), ["waiting", 80], "a new wait starts bright");
+    await l.close();
+
+    // while the bulb does not answer the pulse must not hammer it
+    const b = fastDriver();
+    b.fail = true;
+    const down = new Light(b, { pulseAfterMs: 5, pulseMs: 5, retryMs: 1000 });
+    down.event("waiting");
+    await sleep(60);
+    assert.strictEqual(b.calls.length, 1);
+    await down.close();
+  }
+
+  // off stays dark through events and flashes; on shows what is going on now
+  {
+    const d = fastDriver();
+    const l = new Light(d);
+    l.event("working");
+    await until(() => l.shown === "working");
+    l.configure({ on: false });
+    await until(() => l.shown === "idle");
+    const n = d.calls.length;
+    l.event("waiting");
+    l.event(null, "done");
+    await sleep(30);
+    assert.strictEqual(d.calls.length, n);
+    l.configure({ on: true });
+    await until(() => l.shown === "waiting");
+    assert.ok(!d.calls.some(([s]) => s === "done"), "a flash missed while off is not replayed");
+    l.event(null, "failed");
+    l.configure({ on: false });
+    assert.strictEqual(l.flash, null, "nor one that switching off cut short");
+    await l.close();
+  }
+
+  // the demo shows every colour, even when off, then returns
+  {
+    const d = fastDriver();
+    const l = new Light(d, { demoMs: 5 });
+    l.event("working");
+    l.configure({ on: false });
+    await until(() => l.shown === "idle");
+    d.calls.length = 0;
+    await l.demo();
+    await until(() => l.shown === "idle");
+    assert.deepStrictEqual(d.calls.map(([s]) => s), ["working", "waiting", "stuck", "done", "failed", "idle"]);
+    d.fail = true;
+    d.calls.length = 0;
+    await l.demo();
+    assert.strictEqual(d.calls.length, 2, "gives up at the first failure (the second call is the way back)");
+    d.fail = false;
+    await l.close();
+  }
+
+  // a change that failed may still have landed: the next state is always sent again
+  {
+    const d = fastDriver();
+    const l = new Light(d, { brightness: 100, retryMs: 20 });
+    l.event("working");
+    await until(() => l.shown === "working");
+    d.fail = true;
+    l.event(null, "done");
+    await until(() => l.shown === null);
+    d.fail = false;
+    await until(() => l.shown === "working");
+    assert.deepStrictEqual(last(d), ["working", 50]);
+    assert.strictEqual(l.flash, null, "an old flash is not replayed after an outage");
+    await l.close();
+  }
+
+  // closing while a change is on its way still ends dark
+  {
+    const d = fastDriver(30);
+    const l = new Light(d);
+    l.event("idle");
+    await until(() => l.shown === "idle");
+    l.event("working");
+    await l.close();
+    assert.strictEqual(last(d)[0], "idle");
   }
 
   // watch: lines drive the light, a dead child is restarted, a torn line is skipped
@@ -194,6 +358,11 @@ const slowDriver = (ms) => {
     await until(() => got.length === 3);
     assert.deepStrictEqual(got.map((m) => m.cmd), ["turn", "brightness", "colorwc"]);
     assert.deepStrictEqual(got[2].data.color, { r: 220, g: 38, b: 38 });
+    assert.strictEqual(got[1].data.value, 30, "its own brightness when none is asked for");
+    got.length = 0;
+    await d.setState("waiting", 12);
+    await until(() => got.length === 3);
+    assert.strictEqual(got[1].data.value, 12);
     got.length = 0;
     await d.setState("idle");
     await until(() => got.length === 1);
@@ -369,8 +538,8 @@ const slowDriver = (ms) => {
       b.connects = 0;
       await d.setState("done");
       assert.deepStrictEqual(b.sets, [["lb/0/hu", 219], ["lb/0/sa", 100], ["lb/0/pb", 40], ["lb/0/oo", 1]]);
-      await d.setState("waiting");
-      assert.deepStrictEqual([b.sets[4], b.connects], [["lb/0/hu", 0], 1], "the connection is kept between states");
+      await d.setState("waiting", 9);
+      assert.deepStrictEqual([b.sets[4], b.sets[6], b.connects], [["lb/0/hu", 0], ["lb/0/pb", 9], 1], "the connection is kept between states");
 
       // a link that dropped while idle on a colour is reopened at once, not in 30 s
       const before = nobleFn().scans;
@@ -447,6 +616,82 @@ const slowDriver = (ms) => {
       { env: { ...process.env, HOME: home }, encoding: "utf8", timeout: 20000, killSignal: "SIGKILL" });
     assert.strictEqual(r.status, 0, r.stderr);
     assert.deepStrictEqual([fs.statSync(file).mode & 0o777, JSON.parse(fs.readFileSync(file)).options.ip, fs.readdirSync(path.dirname(file))], [0o600, "9.9.9.9", ["light.json"]]);
+    fs.rmSync(home, { recursive: true });
+  }
+
+  // the settings commands against a running `start`: a real process, a fake `vibe`, a fake Govee light
+  if (process.platform !== "win32") {
+    const fs = require("fs"), path = require("path"), cp = require("child_process");
+    const home = fs.mkdtempSync(path.join(require("os").tmpdir(), "vibe-light-"));
+    const dir = path.join(home, ".vibeaudio");
+    const file = path.join(dir, "light.json");
+    const events = path.join(home, "events");
+    const vibe = path.join(home, "vibe");
+    fs.mkdirSync(dir);
+    fs.writeFileSync(events, "");
+    fs.writeFileSync(vibe, `#!/bin/sh\n[ "$1" = --state ] && echo '{"status":"working"}' && exit\nexec tail -f '${events}'\n`, { mode: 0o755 });
+    const sock = require("dgram").createSocket("udp4");
+    const got = [];
+    sock.on("message", (m) => got.push(JSON.parse(m).msg));
+    await new Promise((r) => sock.bind(0, "127.0.0.1", r));
+    const level = () => got.filter((m) => m.cmd === "brightness").map((m) => m.data.value).pop();
+    const lit = () => got.filter((m) => m.cmd === "turn").map((m) => m.data.value).pop();
+    const bin = path.join(__dirname, "../bin/vibeaudio-light.js");
+    const env = { ...process.env, HOME: home, VIBE_LIGHT_VIBE: vibe };
+    const cli = (...args) => cp.spawnSync(process.execPath, [bin, ...args], { env, encoding: "utf8", timeout: 20000, killSignal: "SIGKILL" });
+    const status = () => JSON.parse(cli("status", "--json").stdout);
+
+    // nothing set up, and a damaged file: say so, write nothing
+    assert.match(cli("brightness", "50").stderr, /init/);
+    assert.ok(!fs.existsSync(file));
+    fs.writeFileSync(file, '{"driver":"govee","options":{"to');
+    assert.strictEqual(cli("off").status, 1);
+    assert.strictEqual(fs.readFileSync(file, "utf8"), '{"driver":"govee","options":{"to', "a damaged file may still hold a pairing");
+
+    const saved = { driver: "govee", options: { ip: "127.0.0.1", port: sock.address().port, brightness: 80, token: "SECRET" }, test: 5 };
+    fs.writeFileSync(file, JSON.stringify(saved));
+    assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, running: false, shown: null, error: null });
+    for (const bad of [[], ["0"], ["101"], ["1.5"], ["--stop"], ["1e1"]]) assert.strictEqual(cli("brightness", ...bad).status, 1, String(bad));
+    assert.strictEqual(cli("constructor").status, 1);
+    const asked = cli("test", "--running");
+    assert.deepStrictEqual([asked.status, got.length], [1, 0], "never opens the bulb itself");
+    assert.match(asked.stderr, /vibeaudio-light start/);
+
+    const child = cp.spawn(process.execPath, [bin, "start"], { env, stdio: "ignore" });
+    try {
+      await until(() => level() === 40, 10000); // working: half of 80
+      await sleep(1200);
+      assert.strictEqual(got.length, 3, "an old test request is not run at start");
+      assert.deepStrictEqual(status(), { v: 1, driver: "govee", brightness: 80, on: true, running: true, shown: "working", error: null });
+      assert.ok(!/SECRET/.test(cli("status").stdout + cli("status", "--json").stdout));
+      assert.match(cli("start").stderr, /already running/);
+      assert.strictEqual(cli("brightness", "20").status, 0);
+      await until(() => level() === 10, 5000);
+      fs.appendFileSync(events, '{"event":"waiting","status":"waiting"}\n');
+      await until(() => level() === 20, 5000);
+      cli("off");
+      await until(() => lit() === 0, 5000);
+      assert.strictEqual(status().on, false);
+      cli("on");
+      await until(() => lit() === 1, 5000);
+      got.length = 0;
+      assert.strictEqual(cli("test", "--running").status, 0);
+      await until(() => new Set(got.filter((m) => m.cmd === "colorwc").map((m) => JSON.stringify(m.data.color))).size === 5, 20000);
+      const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+      assert.deepStrictEqual([cfg.options, "off" in cfg], [{ ...saved.options, brightness: 20 }, false], "the pairing survives every change");
+      assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600);
+    } finally {
+      child.kill("SIGINT");
+    }
+    await until(() => child.exitCode !== null, 10000);
+    assert.strictEqual(lit(), 0);
+    assert.strictEqual(status().running, false);
+    assert.deepStrictEqual(fs.readdirSync(dir), ["light.json"], "no status or temp file left");
+
+    fs.writeFileSync(file, JSON.stringify({ driver: "shortcuts", options: {} }));
+    assert.strictEqual(status().brightness, null);
+    assert.match(cli("brightness", "50").stderr, /no brightness setting/);
+    sock.close();
     fs.rmSync(home, { recursive: true });
   }
 

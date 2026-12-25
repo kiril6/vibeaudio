@@ -58,7 +58,7 @@ async function find(noble, want, ms = 10000, repeats = false) {
 /** ELK-BLEDOM and Triones over Bluetooth LE. `nobleFn` is injectable. */
 function create({ kind = "elk", id, brightness = 100 } = {}, nobleFn = loadNoble) {
   return {
-    async setState(state) {
+    async setState(state, level = brightness) {
       const k = KINDS[kind];
       if (!k) throw new Error(`unknown ble kind "${kind}" (have: ${Object.keys(KINDS).join(", ")})`);
       if (!id) throw new Error("no bulb saved: run vibeaudio-light init --driver ble --scan");
@@ -71,7 +71,7 @@ function create({ kind = "elk", id, brightness = 100 } = {}, nobleFn = loadNoble
         if (!ch) throw new Error(`no ${k.chars.join("/")} characteristic: this clone may use another protocol`);
         const write = (bytes) => ch.writeAsync(Buffer.from(bytes), true);
         if (state === "idle") return await write(k.off);
-        const [r, g, b] = rgb(COLORS[state]).map((v) => Math.round((v * brightness) / 100));
+        const [r, g, b] = rgb(COLORS[state]).map((v) => Math.round((v * level) / 100));
         await write(k.on);
         await write(k.color(r, g, b));
       } finally {
