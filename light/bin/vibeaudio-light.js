@@ -30,7 +30,7 @@ const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bul
   vibeaudio-light off | on                    keep the bulb dark, or follow the agents again
   vibeaudio-light test [--running]            show every colour (--running: only through a running start)
   vibeaudio-light status [--json]             what is set and what is showing
-  brightness, off, on and test reach a running \`start\` within a second.
+  brightness, off, on and test reach a running \`start\` at once.
 
 Drivers: ${Object.keys(DRIVERS).join(", ")}. Config: ${store.CONFIG}`;
 
@@ -87,8 +87,10 @@ async function test(args) {
   await driver.close();
 }
 
-function change(what, fn) {
+async function change(what, fn) {
+  const since = Date.now();
   try { store.update(fn); } catch (e) { die(e.message); }
+  await store.heard(since); // so a `status` right after this one tells the truth
   console.log(store.running() ? what : `${what} (saved; the light is not running: ${START})`);
 }
 
@@ -97,7 +99,7 @@ async function brightness([arg]) {
   if (!/^\d+$/.test(arg || "") || !store.isLevel(n)) die("brightness is a whole number from 1 to 100");
   const cfg = loadConfig();
   if (store.settings(cfg).brightness === null) die(`the ${cfg.driver} driver has no brightness setting`);
-  change(`Brightness: ${n}%`, (c) => { c.options.brightness = n; });
+  return change(`Brightness: ${n}%`, (c) => { c.options.brightness = n; });
 }
 
 const on = async () => change("Light: on", (c) => { delete c.off; });
@@ -131,6 +133,7 @@ async function start() {
   let tested = set.test; // an old request is not a new one
   store.follow((s) => {
     light.configure({ brightness: s.brightness || undefined, on: s.on });
+    store.report(light);
     if (s.test !== tested) light.demo();
     tested = s.test;
   });

@@ -195,6 +195,7 @@ const slowDriver = (ms) => {
     await sleep(30);
     assert.strictEqual(d.calls.length, n);
     l.configure({ on: true });
+    assert.strictEqual(l.shown, null, "not idle while the bulb is being reached");
     await until(() => l.shown === "waiting");
     assert.ok(!d.calls.some(([s]) => s === "done"), "a flash missed while off is not replayed");
     l.event(null, "failed");
@@ -673,6 +674,7 @@ const slowDriver = (ms) => {
       await until(() => lit() === 0, 5000);
       assert.strictEqual(status().on, false);
       cli("on");
+      assert.strictEqual(status().on, true);
       await until(() => lit() === 1, 5000);
       got.length = 0;
       assert.strictEqual(cli("test", "--running").status, 0);

@@ -37,7 +37,7 @@ Talks to the bulb directly over Bluetooth, using Nanoleaf's own protocol beside 
 3. `vibeaudio-light init --driver nanoleaf-ble --code <setup code>`: the digits printed on the bulb by the QR code, 8 on a HomeKit bulb and 11 on a Matter one, dashes optional. Add `--id <short ID>` if there are several bulbs, and `--brightness 1-100`. The code is not saved, but your shell may keep it in its history.
 4. `vibeaudio-light test`, then `vibeaudio-light start`.
 
-- **Pair once.** The bulb takes a limited number of pairings and only a factory reset frees them. To change the brightness later, edit `~/.vibeaudio/light.json` instead of running `init` again. That file holds the token that controls the bulb and is readable only by you.
+- **Pair once.** The bulb takes a limited number of pairings and only a factory reset frees them. To change the brightness later, use `vibeaudio-light brightness 60`, not `init`. `~/.vibeaudio/light.json` holds the token that controls the bulb and is readable only by you.
 - **`idle` switches the bulb off**, so use it as a status lamp, not as the only light in a room.
 - **Next to Apple Home: untested.** Nanoleaf's pairing is separate from HomeKit's, but nobody has run this driver on a bulb that is also in Apple Home. One user of the library it is ported from saw bulbs stop responding in Google Home.
 - **Bulbs:** NL45 confirmed. The Matter ones (NL67, and NL53, NL54, NL65, NL70) use a variant tested only against a fake bulb. Firmware 5 and later speaks another protocol and is refused; strips and panels are not covered.
@@ -73,8 +73,37 @@ Colours, where the driver sets them: working green, waiting red, stuck amber, do
 | `ble` | `npm i -g @abandonware/noble` (native), `init --driver ble --scan`, then `--id <id> [--kind elk\|triones]` | ELK-BLEDOM and Triones/HappyLighting. Bluetooth permission for the process; clones vary. |
 | `homekit-switch` | `init --driver homekit-switch`, `npm i -g hap-nodejs`, run `start`, add "VibeAudio Light" in Home with the PIN `init` prints | Six virtual switches, one on. You add the automations that set the bulb's colour. Needs `start` to keep running. |
 
+## What the light shows
+
+| What happens | Light |
+|---|---|
+| An agent is working | Green, half brightness |
+| An agent needs you | Red |
+| It still needs you after a minute | Red, slow pulse * |
+| An agent is stuck | Amber |
+| One agent finishes, others still work | Blue flash, 3 s (violet if it failed) * |
+| The last agent finishes | Blue, half brightness, up to 15 minutes |
+| The last turn fails | Violet, up to 15 minutes |
+| `vibe --announce` | 3 s flash: blue, violet or red by `--outcome` * |
+| Esc, or nothing running | Off |
+
+\* Only on a bulb that changes in well under a second, so with `nanoleaf-ble` today. "Half" is half of the brightness you set. `shortcuts` and `homekit-switch` leave colour and brightness to Apple Home.
+
+## Control it while it runs
+
+```bash
+vibeaudio-light brightness 60    # 1-100
+vibeaudio-light off              # stay dark until `on`, also after a restart
+vibeaudio-light on
+vibeaudio-light test             # every colour in turn
+vibeaudio-light status           # what is set and what is showing (--json for scripts)
+```
+
+They change `~/.vibeaudio/light.json`; a running `start` picks it up at once, and without one they apply at the next `start`. In Claude Code the [`/vibeaudio` mod](../README.md#vibeaudio-instant-controls-and-a-pane-claude-code-mod) has the same controls: a **Light** card in its pane, and `/vibeaudio light 60`, `on`, `off` or `test`. The card appears once `vibeaudio-light` is installed and set up. It cannot start the light: macOS kills Bluetooth started from Claude Code, so run `vibeaudio-light start` in a terminal.
+
 ## Behaviour
 
+- Only one `start` runs at a time; a second one says so and exits.
 - Latest state wins: changes superseded while the bulb is slow are dropped, not queued.
 - `done` / `failed` show when the last session finishes and stay until the next event, falling back to `idle` after 15 minutes.
 - `vibe --events` is restarted if it exits; `vibe --state` is checked every minute so a crashed agent does not leave the bulb on `working`.

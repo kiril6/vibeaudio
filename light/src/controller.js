@@ -143,6 +143,7 @@ class Light {
     while (!this.closed) {
       const { state, level, key } = this.frame();
       if (key === this.shownKey) break;
+      if (this.shown === "idle") this.shown = null; // lighting it up takes seconds: `status` must not say "off" meanwhile
       try {
         await this.driver.setState(state, level);
         Object.assign(this, { shown: state, shownKey: key, error: null });

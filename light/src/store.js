@@ -61,7 +61,7 @@ function clearReport() {
 }
 
 /** Calls `onChange` with the settings each time light.json is rewritten. A damaged file keeps the last good ones. */
-function follow(onChange, everyMs = 1000) {
+function follow(onChange, everyMs = 250) {
   const stamp = () => { try { const s = fs.statSync(CONFIG); return `${s.ino} ${s.mtimeMs}`; } catch (e) { return null; } };
   let seen = stamp();
   const timer = setInterval(() => {
@@ -73,4 +73,12 @@ function follow(onChange, everyMs = 1000) {
   return () => clearInterval(timer);
 }
 
-module.exports = { CONFIG, write, readConfig, isLevel, settings, update, running, report, clearReport, follow };
+/** Resolves once the running `start` has reported after `since`, or after two seconds. */
+async function heard(since) {
+  for (const end = Date.now() + 2000; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) {
+    const s = running();
+    if (!s || s.at > since) return;
+  }
+}
+
+module.exports = { CONFIG, write, readConfig, isLevel, settings, update, running, report, clearReport, follow, heard };

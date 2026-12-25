@@ -486,6 +486,7 @@ To update later, run `claude plugin marketplace update vibeaudio` and then `clau
 /vibeaudio card          make your week card; the pane shows it in terminals that draw images
 /vibeaudio band on       an always-visible logo band above the prompt (off by default; band off removes it)
 /vibeaudio usage on      add context fill and plan limits (ctx 42%  5h 31%) to the band (off by default; usage off removes it)
+/vibeaudio light 60      brightness of the optional smart bulb (vibeaudio-light); also: light on, light off, light test
 /vibeaudio doctor        the setup check in a pane, each problem with its fix (vibe --doctor);
                          a fix that is a plain vibe command (reinstall hooks, unmute, ...) gets a Fix button
 /vibeaudio help          every command on one line, and the "here" option
@@ -712,7 +713,7 @@ vibe --events | jq --unbuffered -c 'select(.event != "state") | {status, event, 
 
 *Not covered yet: a macOS menu bar plugin (SwiftBar/xbar) and Linux desktop alerts. Neither has been run on a real setup, so neither is documented. `--notify` already raises a banner when a turn finishes or needs you.*
 
-**Smart bulb, no server.** The optional [`vibeaudio-light`](light/README.md) package follows the same stream and sets a bulb colour per state (a Nanoleaf Essentials bulb directly over Bluetooth, macOS Shortcuts for anything in Apple Home, or a Matter light). Experimental: only the Nanoleaf Bluetooth driver has run on a real bulb.
+**Smart bulb, no server.** The optional [`vibeaudio-light`](light/README.md) package follows the same stream and sets a bulb colour per state (a Nanoleaf Essentials bulb directly over Bluetooth, macOS Shortcuts for anything in Apple Home, or a Matter light). Once it is set up, the `/vibeaudio` pane has a Light card for brightness, on/off and a colour test. Experimental: only the Nanoleaf Bluetooth driver has run on a real bulb.
 
 *Verified on macOS arm64 with Node 24, tmux 3.7 and Starship 1.26 (the Home Assistant recipe: the request it sends, against a local stand-in server, was `{"status":"waiting","event":"waiting","project":"/work/api"}` on a permission dialog; not run against Home Assistant itself): the tmux and Starship segments showed `working`, `working ×2` and `waiting: web` and disappeared when idle; the `say` and webhook pipelines fired once per `waiting` event while the stream stayed open. Not run on Linux or Windows.*
 

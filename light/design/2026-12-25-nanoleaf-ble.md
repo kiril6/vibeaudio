@@ -85,6 +85,15 @@ Each hardware step can stop or change the plan, so they come before the code tha
 
 Start at login stays a separate item in #127.
 
+## Added after the driver: signals and a panel
+
+The maintainer asked for brightness from the Claude Code panel and for more signals. Decisions:
+
+- **Colours stay; brightness carries the urgency.** Working and finished at half, needs-you, stuck and failed at full. Waits were checked in the maintainer's own event log: median 25 s, 2 of 6 over a minute, hence the pulse at 60 s.
+- **A flash when one of several agents finishes**, because 85 of 280 finishes in that log came while another session still ran and changed nothing on the bulb.
+- **The panel changes settings, `start` drives the bulb.** The bulb takes one connection, and macOS kills Bluetooth started from Claude Code.
+- Behaviour and commands: [the README](../README.md#what-the-light-shows).
+
 ## Tests
 
 In `light/test/run.js`, with no hardware: key derivation and command encoding against fixed vectors, a full pair / login / set colour exchange with the fake bulb for both model families, recovery after a dropped reply, the wrong-code error, disconnect at `idle`, and the mode of `light.json`.
