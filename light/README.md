@@ -1,0 +1,62 @@
+# vibeaudio-light
+
+Shows what your AI coding agents are doing on a smart bulb: a colour per state (`idle`, `working`, `waiting`, `stuck`, `done`, `failed`), so you can see which agent needs you without sound. A companion to [vibeaudio](../README.md): it follows `vibe --events`, so you only need `vibe --install-hooks`.
+
+**Status: no driver has run on a bulb yet.** `shortcuts` is written; every other driver below is **experimental**. Checked without a bulb: `matter` against a real `matter-server`, `homekit-switch` against real `hap-nodejs` (publish, update, unpublish; not paired), `govee` over real local UDP. `nanoleaf`, `hue` and `ble` were tested against fakes only, and their request formats are from memory and the cited projects' docs, not a device. This README records bulb, OS, Node and latency per driver once someone has run it.
+
+## Install
+
+```bash
+npm i -g vibeaudio vibeaudio-light
+vibe --install-hooks
+```
+
+Install globally, not through `npx`: a login service must not depend on an evictable cache.
+
+## Set up the `shortcuts` driver (macOS, anything in Apple Home)
+
+1. In Shortcuts, make one shortcut per state, each with the **Control Home** action and the colour you want: `vibe-idle`, `vibe-working`, `vibe-waiting`, `vibe-stuck`, `vibe-done`, `vibe-failed`.
+2. `vibeaudio-light init` checks they exist and saves the choice to `~/.vibeaudio/light.json`.
+3. `vibeaudio-light test` cycles through them and prints how long each took (a Bluetooth bulb can take 5-10 s).
+4. `vibeaudio-light start` runs until Ctrl+C.
+
+Reach: the Mac must be in Bluetooth range of the bulb, or a home hub must relay. The bulb stays in Apple Home; nothing is re-paired.
+
+## Set up the `matter` driver (experimental)
+
+Any Matter colour light on Wi-Fi, or on Thread with a border router. The bulb stays in Apple Home: it is added to a second Matter fabric with a sharing code. Needs **Node 22.13 or newer** (built-in WebSocket) and the Mac on the same LAN as the bulb. The approach follows [VibeSignal for Matter](https://github.com/noahyoungs/vibesignal), which has run it on a Wi-Fi bulb.
+
+1. Install and start the Matter controller (a local server, about 70 MB with its dependencies). Leave it running, or run it from a login service:
+   ```bash
+   npm i -g matter-server@1.4.0
+   node "$(npm root -g)/matter-server/dist/esm/MatterServer.js" --storage-path ~/.vibeaudio/matter-server --listen-address 127.0.0.1
+   ```
+   Add `--primary-interface en0` (your network interface) if discovery fails.
+2. In Apple Home, open the bulb's settings and choose *Turn On Pairing Mode* to get a sharing code. (macOS cannot commission over Bluetooth; the bulb must already be on the network.)
+3. `vibeaudio-light init --driver matter --code <sharing code>`. Options: `--url`, `--endpoint` (default 1), `--brightness` 1-100 (default 100). For a node already commissioned, use `--node <id>` instead of `--code`.
+4. `vibeaudio-light test`, then `vibeaudio-light start`.
+
+Colours: working green, waiting red, stuck amber, done blue, failed violet, idle off. macOS may ask for Local Network permission the first time.
+
+## Other drivers (all experimental, none run on a bulb)
+
+Colours, where the driver sets them: working green, waiting red, stuck amber, done blue, failed violet, idle off. Every driver takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
+
+| Driver | Setup | Notes |
+|---|---|---|
+| `nanoleaf` | `init --driver nanoleaf --host <ip>` after holding the power button 5-7 s (token via `POST /api/v1/new`, 30 s window), or `--token <t>` | Panels, Canvas, Shapes, Elements, Lines; port 16021, same LAN. Matter Wi-Fi Essentials: sources disagree. |
+| `hue` | `init --driver hue --bridge <ip>` after pressing the Bridge's link button, or `--user <u>`; `--light <id>` for one light (default: all) | The Bridge's local HTTP API (v1, plain http). |
+| `govee` | `init --driver govee` scans the LAN (multicast 239.255.255.250:4001), or `--ip <ip>` | Needs LAN control switched on for the light in the Govee app. Lights only. |
+| `ble` | `npm i -g @abandonware/noble` (native), `init --driver ble --scan`, then `--id <id> [--kind elk\|triones]` | ELK-BLEDOM and Triones/HappyLighting. Bluetooth permission for the process; clones vary. |
+| `homekit-switch` | `init --driver homekit-switch`, `npm i -g hap-nodejs`, run `start`, add "VibeAudio Light" in Home with the PIN `init` prints | Six virtual switches, one on. You add the automations that set the bulb's colour. Needs `start` to keep running. |
+
+## Behaviour
+
+- Latest state wins: changes superseded while the bulb is slow are dropped, not queued.
+- `done` / `failed` show when the last session finishes and stay until the next event, falling back to `idle` after 15 minutes.
+- `vibe --events` is restarted if it exits; `vibe --state` is checked every minute so a crashed agent does not leave the bulb on `working`.
+- On Ctrl+C or SIGTERM the bulb is set to `idle`. If the bulb is unreachable, `start` logs and retries every 30 s.
+
+Not built yet: start at login (LaunchAgent / systemd / Task Scheduler) and running `matter-server` as a service. See issue #127.
+
+Inspired by [VibeSignal](https://github.com/yzhao062/vibesignal) and its Matter fork [noahyoungs/vibesignal](https://github.com/noahyoungs/vibesignal) (BSD-2-Clause); no code is copied. VibeSignal's Matter commands (`device_command` on the Level Control and Color Control clusters) are the reference for this driver.

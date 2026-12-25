@@ -1,0 +1,11 @@
+{
+  "name": "vibeaudio-light",
+  "version": "0.1.0",
+  "description": "Shows what your AI coding agents are doing on a smart bulb. A companion to vibeaudio.",
+  "bin": { "vibeaudio-light": "bin/vibeaudio-light.js" },
+  "scripts": { "test": "node test/run.js" },
+  "engines": { "node": ">=18.0.0" },
+  "files": ["bin/", "src/", "README.md"],
+  "license": "MIT",
+  "keywords": ["vibeaudio", "smart-bulb", "ai-agent", "claude-code", "nanoleaf", "homekit"]
+}
