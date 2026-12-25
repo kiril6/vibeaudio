@@ -89,7 +89,7 @@ const slowDriver = (ms) => {
   assert.strictEqual(flashFor({ event: "finished", status: "working", outcome: "success" }), "done", "one of several finished");
   assert.strictEqual(flashFor({ event: "finished", status: "working", outcome: "failure" }), "failed");
   assert.strictEqual(flashFor({ event: "finished", status: "idle", outcome: "success" }), null, "the last one is held, not flashed");
-  assert.strictEqual(flashFor({ event: "finished", status: "waiting", outcome: "success" }), null, "red stays red");
+  assert.strictEqual(flashFor({ event: "finished", status: "waiting", outcome: "success" }), null, "a wait keeps its colour");
   assert.deepStrictEqual(["success", "failure", "attention"].map((outcome) => flashFor({ event: "announced", outcome, status: "idle" })), ["done", "failed", "waiting"]);
   assert.strictEqual(flashFor({ event: "announced", outcome: "constructor" }), null);
   assert.strictEqual(flashFor(null), null);
@@ -282,6 +282,12 @@ const slowDriver = (ms) => {
     assert.deepStrictEqual(await d.missing(), ["vibe-working", "vibe-waiting", "vibe-stuck", "vibe-failed"]);
   }
 
+  // orange is your turn, red is trouble, as in vibe --dashboard
+  {
+    const { COLORS, hs } = require("../src/colors");
+    assert.deepStrictEqual([COLORS.waiting, COLORS.stuck].map((c) => Math.round(hs(c).h)), [29, 0]);
+  }
+
   // matter: colours, commands, the wire protocol, init
   {
     assert.deepStrictEqual(matter.hueSat("#00C83C"), { hue: 97, saturation: 254 }, "green: 138 degrees of 360");
@@ -326,7 +332,7 @@ const slowDriver = (ms) => {
     const calls = [];
     const fetchFn = (reply = { ok: true, status: 200, json: async () => ({}) }) => async (url, init) => (calls.push([init.method, url, init.body && JSON.parse(init.body)]), reply);
     const nano = require("../src/drivers/nanoleaf");
-    await nano.create({ host: "1.2.3.4", token: "T", brightness: 40 }, fetchFn()).setState("waiting");
+    await nano.create({ host: "1.2.3.4", token: "T", brightness: 40 }, fetchFn()).setState("stuck");
     assert.deepStrictEqual(calls[0], ["PUT", "http://1.2.3.4:16021/api/v1/T/state", { on: { value: true }, brightness: { value: 40 }, hue: { value: 0 }, sat: { value: 83 } }]);
     await nano.create({ host: "h", token: "T" }, fetchFn()).setState("idle");
     assert.deepStrictEqual(calls[1][2], { on: { value: false } });
@@ -355,13 +361,13 @@ const slowDriver = (ms) => {
     sock.on("message", (m) => got.push(JSON.parse(m).msg));
     await new Promise((r) => sock.bind(0, "127.0.0.1", r));
     const d = govee.create({ ip: "127.0.0.1", port: sock.address().port, brightness: 30 });
-    await d.setState("waiting");
+    await d.setState("stuck");
     await until(() => got.length === 3);
     assert.deepStrictEqual(got.map((m) => m.cmd), ["turn", "brightness", "colorwc"]);
     assert.deepStrictEqual(got[2].data.color, { r: 220, g: 38, b: 38 });
     assert.strictEqual(got[1].data.value, 30, "its own brightness when none is asked for");
     got.length = 0;
-    await d.setState("waiting", 12);
+    await d.setState("stuck", 12);
     await until(() => got.length === 3);
     assert.strictEqual(got[1].data.value, 12);
     got.length = 0;
@@ -386,7 +392,7 @@ const slowDriver = (ms) => {
     noble.startScanningAsync = async () => setTimeout(() => noble.emit("discover", p), 5);
     noble.stopScanningAsync = async () => {};
     const d = ble.create({ kind: "elk", id: "abc", brightness: 50 }, () => noble);
-    await d.setState("waiting");
+    await d.setState("stuck");
     assert.deepStrictEqual(writes, [[0x7e, 0, 4, 0xf0, 0, 1, 0xff, 0, 0xef], [0x7e, 0, 5, 3, 110, 19, 19, 0, 0xef], "bye"]);
     writes.length = 0;
     await d.setState("idle");
@@ -539,7 +545,7 @@ const slowDriver = (ms) => {
       b.connects = 0;
       await d.setState("done");
       assert.deepStrictEqual(b.sets, [["lb/0/hu", 219], ["lb/0/sa", 100], ["lb/0/pb", 40], ["lb/0/oo", 1]]);
-      await d.setState("waiting", 9);
+      await d.setState("stuck", 9);
       assert.deepStrictEqual([b.sets[4], b.sets[6], b.connects], [["lb/0/hu", 0], ["lb/0/pb", 9], 1], "the connection is kept between states");
 
       // a link that dropped while idle on a colour is reopened at once, not in 30 s

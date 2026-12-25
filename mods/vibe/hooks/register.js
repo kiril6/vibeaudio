@@ -68,8 +68,8 @@ const LIGHT_HELP = 'Usage: /vibeaudio light <1-100>|on|off|test'
 const LIGHTS = {
   idle: { text: 'off \u00b7 nothing running' },
   working: { color: '#00C83C', text: 'green \u00b7 working' },
-  waiting: { color: '#DC2626', text: 'red \u00b7 needs you' },
-  stuck: { color: '#F59E0B', text: 'amber \u00b7 stuck' },
+  waiting: { color: '#FF7A00', text: 'orange \u00b7 needs you' },
+  stuck: { color: '#DC2626', text: 'red \u00b7 stuck' },
   done: { color: '#005AFF', text: 'blue \u00b7 finished' },
   failed: { color: '#9333EA', text: 'violet \u00b7 failed' },
 }

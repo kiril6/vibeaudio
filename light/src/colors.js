@@ -2,7 +2,8 @@
 
 // One colour per lit state, shared by every driver that sets a colour itself
 // (shortcuts leaves it to the user's shortcut); idle turns the bulb off.
-const COLORS = { working: "#00C83C", waiting: "#DC2626", stuck: "#F59E0B", done: "#005AFF", failed: "#9333EA" };
+// Orange is your turn, red is trouble, as in `vibe --dashboard`.
+const COLORS = { working: "#00C83C", waiting: "#FF7A00", stuck: "#DC2626", done: "#005AFF", failed: "#9333EA" };
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 

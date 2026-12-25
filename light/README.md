@@ -59,11 +59,11 @@ Any Matter colour light on Wi-Fi, or on Thread with a border router. The bulb st
 3. `vibeaudio-light init --driver matter --code <sharing code>`. Options: `--url`, `--endpoint` (default 1), `--brightness` 1-100 (default 100). For a node already commissioned, use `--node <id>` instead of `--code`.
 4. `vibeaudio-light test`, then `vibeaudio-light start`.
 
-Colours: working green, waiting red, stuck amber, done blue, failed violet, idle off. macOS may ask for Local Network permission the first time.
+Colours: working green, waiting orange, stuck red, done blue, failed violet, idle off. macOS may ask for Local Network permission the first time.
 
 ## Other drivers (all experimental, none run on a device)
 
-Colours, where the driver sets them: working green, waiting red, stuck amber, done blue, failed violet, idle off. Every driver takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
+Colours, where the driver sets them: working green, waiting orange, stuck red, done blue, failed violet, idle off. Every driver takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
 
 | Driver | Setup | Notes |
 |---|---|---|
@@ -78,13 +78,13 @@ Colours, where the driver sets them: working green, waiting red, stuck amber, do
 | What happens | Light |
 |---|---|
 | An agent is working | Green, half brightness |
-| An agent needs you | Red |
-| It still needs you after a minute | Red, slow pulse * |
-| An agent is stuck | Amber |
+| An agent needs you | Orange |
+| It still needs you after a minute | Orange, slow pulse * |
+| An agent is stuck | Red |
 | One agent finishes, others still work | Blue flash, 3 s (violet if it failed) * |
 | The last agent finishes | Blue, half brightness, up to 15 minutes |
 | The last turn fails | Violet, up to 15 minutes |
-| `vibe --announce` | 3 s flash: blue, violet or red by `--outcome` * |
+| `vibe --announce` | 3 s flash: blue, violet or orange by `--outcome` * |
 | Esc, or nothing running | Off |
 
 \* Only on a bulb that changes in well under a second, so with `nanoleaf-ble` today. "Half" is half of the brightness you set. `shortcuts` and `homekit-switch` leave colour and brightness to Apple Home.
