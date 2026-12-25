@@ -2,7 +2,11 @@
 
 Shows what your AI coding agents are doing on a smart bulb: a colour per state (`idle`, `working`, `waiting`, `stuck`, `done`, `failed`), so you can see which agent needs you without sound. A companion to [vibeaudio](../README.md): it follows `vibe --events`, so you only need `vibe --install-hooks`.
 
-**Status: no driver has run on a bulb yet.** `shortcuts` is written; every other driver below is **experimental**. Checked without a bulb: `matter` against a real `matter-server`, `homekit-switch` against real `hap-nodejs` (publish, update, unpublish; not paired), `govee` over real local UDP. `nanoleaf`, `hue` and `ble` were tested against fakes only, and their request formats are from memory and the cited projects' docs, not a device. This README records bulb, OS, Node and latency per driver once someone has run it.
+**Status: one driver has run on a bulb: `nanoleaf-ble`, on one Nanoleaf Essentials A19 (NL45).** `shortcuts` is written; every other driver below is **experimental** and has not run on a device. Checked without a bulb: `matter` against a real `matter-server`, `homekit-switch` against real `hap-nodejs` (publish, update, unpublish; not paired), `govee` over real local UDP. `nanoleaf`, `hue` and `ble` were tested against fakes only, and their request formats are from memory and the cited projects' docs, not a device. This README records bulb, OS, Node and latency per driver once someone has run it.
+
+| Driver | Bulb | Computer | Measured |
+|---|---|---|---|
+| `nanoleaf-ble` | Nanoleaf Essentials A19, NL45, firmware 3.0.2 | macOS 27.2.1, Node 24.19, `@stoprocent/noble` 2.8.0, about -55 dBm | 0.1-0.2 s a change while a turn runs; about 3.1 s for the first colour after `idle`; 3-4 s for the first one after `start`, up to about 13 s when the bulb is heard late |
 
 ## Install
 
@@ -22,6 +26,23 @@ Install globally, not through `npx`: a login service must not depend on an evict
 
 Reach: the Mac must be in Bluetooth range of the bulb, or a home hub must relay. The bulb stays in Apple Home; nothing is re-paired.
 
+## Set up the `nanoleaf-ble` driver (experimental): Nanoleaf Essentials bulbs, no hub
+
+Talks to the bulb directly over Bluetooth, using Nanoleaf's own protocol beside HomeKit's. No server, no Thread border router, no Apple ID.
+
+1. `npm i -g @stoprocent/noble` (Bluetooth for Node, with prebuilt binaries for macOS, Linux and Windows).
+2. Switch the bulb on. `vibeaudio-light init --driver nanoleaf-ble --scan` lists the bulbs in range, each with a short ID.
+3. `vibeaudio-light init --driver nanoleaf-ble --code <setup code>`: the digits printed on the bulb by the QR code, 8 on a HomeKit bulb and 11 on a Matter one, dashes optional. Add `--id <short ID>` if there are several bulbs, and `--brightness 1-100`. The code is not saved, but your shell may keep it in its history.
+4. `vibeaudio-light test`, then `vibeaudio-light start`.
+
+- **Pair once.** The bulb takes a limited number of pairings and only a factory reset frees them. To change the brightness later, edit `~/.vibeaudio/light.json` instead of running `init` again. That file holds the token that controls the bulb and is readable only by you.
+- **`idle` switches the bulb off**, so use it as a status lamp, not as the only light in a room.
+- **Next to Apple Home: untested.** Nanoleaf's pairing is separate from HomeKit's, but nobody has run this driver on a bulb that is also in Apple Home. One user of the library it is ported from saw bulbs stop responding in Google Home.
+- **Bulbs:** NL45 confirmed. The Matter ones (NL67, and NL53, NL54, NL65, NL70) use a variant tested only against a fake bulb. Firmware 5 and later speaks another protocol and is refused; strips and panels are not covered.
+- **macOS kills a program that uses Bluetooth, without a message, when the app that started it does not declare Bluetooth use.** A Bluetooth scan started from Claude Code's own shell was killed this way; the terminal panel of the Claude desktop app works. If `vibeaudio-light` dies at once, start it from another terminal app.
+
+The protocol comes from [ha-nanoleaf-ble](https://github.com/jorgediez/ha-nanoleaf-ble) by Jorge Diez (MIT); its licence is in the driver file.
+
 ## Set up the `matter` driver (experimental)
 
 Any Matter colour light on Wi-Fi, or on Thread with a border router. The bulb stays in Apple Home: it is added to a second Matter fabric with a sharing code. Needs **Node 22.13 or newer** (built-in WebSocket) and the Mac on the same LAN as the bulb. The approach follows [VibeSignal for Matter](https://github.com/noahyoungs/vibesignal), which has run it on a Wi-Fi bulb.
@@ -38,7 +59,7 @@ Any Matter colour light on Wi-Fi, or on Thread with a border router. The bulb st
 
 Colours: working green, waiting red, stuck amber, done blue, failed violet, idle off. macOS may ask for Local Network permission the first time.
 
-## Other drivers (all experimental, none run on a bulb)
+## Other drivers (all experimental, none run on a device)
 
 Colours, where the driver sets them: working green, waiting red, stuck amber, done blue, failed violet, idle off. Every driver takes `--brightness 1-100`. `init` prints each driver's reach when it saves.
 

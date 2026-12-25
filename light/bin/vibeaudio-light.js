@@ -12,6 +12,7 @@ const DRIVERS = { shortcuts: require("../src/drivers/shortcuts"), matter: requir
   hue: require("../src/drivers/hue"),
   govee: require("../src/drivers/govee"),
   ble: require("../src/drivers/ble"),
+  "nanoleaf-ble": require("../src/drivers/nanoleaf-ble"),
   "homekit-switch": require("../src/drivers/homekit-switch")
 };
 const CONFIG = path.join(os.homedir(), ".vibeaudio", "light.json");
@@ -24,6 +25,7 @@ const HELP = `vibeaudio-light: show what your AI agents are doing on a smart bul
       hue       --bridge <ip> [--user <u>] [--light <id>]   press the link button first
       govee     [--ip <ip>]                      scans the LAN without --ip
       ble       --scan | --id <id> [--kind elk|triones]
+      nanoleaf-ble  --code <setup code> [--id <id>] | --scan   Essentials bulbs, no hub
       homekit-switch                             virtual switches per state
       all take [--brightness 1-100]
   vibeaudio-light test                        cycle the bulb through every state
@@ -57,7 +59,9 @@ async function init(args) {
   if (!mod.platforms.includes(process.platform)) die(`the ${id} driver runs on ${mod.platforms.join(", ")} only`);
   const options = await mod.init(args).catch((e) => die(e.message));
   fs.mkdirSync(path.dirname(CONFIG), { recursive: true });
-  fs.writeFileSync(CONFIG, JSON.stringify({ driver: id, options }, null, 2) + "\n");
+  // Options hold tokens: private, and never half-written over a pairing that cannot be repeated.
+  fs.writeFileSync(CONFIG + ".tmp", JSON.stringify({ driver: id, options }, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(CONFIG + ".tmp", CONFIG);
   console.log(`Saved driver "${id}"${mod.experimental ? " (experimental)" : ""}. Try: vibeaudio-light test\nReach: ${mod.reach}`);
 }
 
@@ -68,6 +72,7 @@ async function test() {
     process.stdout.write(`${s} ... `);
     await driver.setState(s);
     console.log(`${((Date.now() - t) / 1000).toFixed(1)}s`);
+    await new Promise((r) => setTimeout(r, 1500)); // long enough to see it on a fast bulb
   }
   await driver.setState("idle");
   await driver.close();

@@ -25,8 +25,8 @@ function loadNoble() {
   throw new Error("the ble driver needs the native module noble: npm i -g @abandonware/noble (or @stoprocent/noble)");
 }
 
-/** Scan for `ms`, resolving with the first peripheral `want` accepts (or all seen, when want is omitted). */
-async function find(noble, want, ms = 10000) {
+/** Scan for `ms`, resolving with the first peripheral `want` accepts (or all seen, when want is omitted). `repeats` reports a bulb again when it advertises more. */
+async function find(noble, want, ms = 10000, repeats = false) {
   if (noble.state !== "poweredOn") {
     await new Promise((res, rej) => {
       const t = setTimeout(() => rej(new Error("Bluetooth is not powered on (or not permitted for this process)")), 10000);
@@ -51,7 +51,7 @@ async function find(noble, want, ms = 10000) {
       }
     }
     noble.on("discover", onDiscover);
-    noble.startScanningAsync([], false).catch(reject);
+    noble.startScanningAsync([], repeats).catch(reject);
   });
 }
 
@@ -98,6 +98,6 @@ async function init(args, nobleFn = loadNoble) {
 }
 
 module.exports = {
-  create, init, KINDS, platforms: ["darwin", "linux", "win32"], experimental: true,
+  create, init, find, KINDS, platforms: ["darwin", "linux", "win32"], experimental: true,
   reach: "Bluetooth range of the bulb; needs the native `noble` module and Bluetooth permission for the process. Each clone needs its own test."
 };

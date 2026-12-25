@@ -254,13 +254,208 @@ const slowDriver = (ms) => {
     assert.strictEqual(events[events.length - 1][0], "unpublish");
   }
 
+  // nanoleaf-ble: vectors from ha-nanoleaf-ble's Python (made-up keys), then whole exchanges with a fake bulb
+  {
+    const crypto = require("crypto");
+    const nb = require("../src/drivers/nanoleaf-ble");
+    const hex = (b) => b.toString("hex");
+    const shared = Buffer.from([...Array(32).keys()]);
+    const token = Buffer.from("a0a1a2a3a4a5a6a7", "hex");
+    const id = Buffer.from("12345656", "hex");
+    const set = [["lb/0/hu", nb.u16(219)], ["lb/0/sa", nb.u16(100)], ["lb/0/pb", nb.u16(40)], ["lb/0/oo", Buffer.from([1])]];
+    for (const [matter, plain, get, login, getEnc] of [
+      [false, "420312345656b76e6c6c74706475ff000100076c622f302f68750002000200db000100076c622f302f7361000200020064000100076c622f302f7062000200020028000100076c622f302f6f6f0002000101",
+        "420112345656b76e6c6c74706475ff000100026469", "41cffe6d3744c381b2fd", "42d5d708912037e37f15c63f34f0fbeee58b52b590"],
+      [true, "000100076c622f302f687500040001010002000200db000100076c622f302f73610004000101000200020064000100076c622f302f70620004000101000200020028000100076c622f302f6f6f00040001010002000101",
+        "0001000264690004000100", "33f8c36089f2d2a51119", "e76a534ffa6fa821e05bef"]
+    ]) {
+      assert.strictEqual(hex(nb.message(true, set, matter, id)), plain);
+      assert.strictEqual(hex(nb.message(false, [["di"]], matter, id)), get);
+      const xor = nb.keystream(shared, matter);
+      assert.strictEqual(hex(xor(Buffer.concat([Buffer.from([2, 8]), token]))), login);
+      assert.strictEqual(hex(xor(Buffer.from(get, "hex"))), getEnc, "one keystream, carried on");
+    }
+
+    const advert = (model, fw, dev) => Buffer.concat([Buffer.from([0x0b, 0x08]), Buffer.from(model), Buffer.from([...fw, 2, 3, 5, 0]), Buffer.from(dev, "hex")]);
+    const DEV = "00000000000000a1";
+    assert.deepStrictEqual(nb.parseAdvert(advert("NL45", [3, 0, 2], DEV)), { model: "NL45", firmware: [3, 0, 2], device: DEV });
+    assert.strictEqual(nb.parseAdvert(Buffer.from([0x4c, 0, ...Array(30).fill(0)])), null, "another company");
+    assert.strictEqual(nb.parseAdvert(undefined), null);
+
+    // The other side of the handshake. `on` is what the lamp shows, `sets` every write it took.
+    const fakeBulb = ({ model = "NL45", fw = [3, 0, 2], dev = DEV, code = "12345678", full = false } = {}) => {
+      const matter = model !== "NL45";
+      const b = { sets: [], tokens: new Set(), connects: 0, on: null, slow: 0, hang: false, status: 0 };
+      let xor, out, pub;
+      const boom = () => { throw new Error("The connection has timed out unexpectedly."); };
+      const link = async () => { if (b.p.state !== "connected") boom(); if (b.hang) await new Promise(() => {}); await sleep(b.slow); };
+      const setup = async (data) => {
+        if (!xor) {
+          const k = crypto.generateKeyPairSync("x25519");
+          pub = Buffer.from(k.publicKey.export({ format: "jwk" }).x, "base64url");
+          const peer = crypto.createPublicKey({ key: { kty: "OKP", crv: "X25519", x: data.toString("base64url") }, format: "jwk" });
+          xor = nb.keystream(crypto.diffieHellman({ privateKey: k.privateKey, publicKey: peer }), matter);
+          return pub;
+        }
+        const m = xor(data);
+        const secret = m.subarray(2, 2 + m[1]);
+        if (m[0] === 3) {
+          if (secret.toString() !== code) throw new Error("Unknown ATT error.");
+          if (full) return xor(Buffer.from([0x86]));
+          const t = crypto.randomBytes(8);
+          b.tokens.add(hex(t));
+          return xor(t);
+        }
+        if (!b.tokens.has(hex(secret))) throw new Error("Unknown ATT error.");
+        return undefined; // a login is answered with nothing
+      };
+      const command = (data) => {
+        let m = xor(data);
+        let head = Buffer.alloc(0);
+        if (!matter) {
+          assert.strictEqual(m.subarray(6, 15).toString("latin1"), "\xb7nlltpdu\xff");
+          head = Buffer.concat([Buffer.from([0x62, 0x44]), m.subarray(2, 6), Buffer.from([0xff])]);
+          m = m.subarray(15);
+        }
+        const reply = [];
+        for (let o = 0, ep; o < m.length;) {
+          const type = m.readUInt16BE(o), v = m.subarray(o + 4, o + 4 + m.readUInt16BE(o + 2));
+          o += 4 + v.length;
+          if (type === 1) {
+            ep = v.toString();
+            reply.push(Buffer.from([0, 1, 0, v.length]), v, Buffer.from([0, 3, 0, 1, b.status]));
+          } else if (type === 2) {
+            const n = v.readUIntBE(0, v.length);
+            b.sets.push([ep, n]);
+            if (ep === "lb/0/oo") b.on = n;
+          }
+        }
+        return xor(Buffer.concat([head, ...reply]));
+      };
+      const ch = (uuid, handle) => ({
+        uuid,
+        writeAsync: async (d, withoutResponse) => { assert.strictEqual(withoutResponse, false); await link(); out = await handle(d); },
+        readAsync: async () => { await link(); return out; }
+      });
+      const chars = [ch("6d2adfda9aea11eabb370242ac130002", setup), ch("6d2adda09aea11eabb370242ac130002", async (d) => command(d))];
+      b.p = Object.assign(new EventEmitter(), {
+        id: "p" + dev, rssi: -55, state: "disconnected", advertisement: { localName: "Nanoleaf A19", manufacturerData: advert(model, fw, dev) },
+        connectAsync: async () => { b.connects++; b.p.state = "connected"; xor = null; },
+        disconnectAsync: async () => { b.p.state = "disconnected"; },
+        discoverSomeServicesAndCharacteristicsAsync: async () => ({ characteristics: chars })
+      });
+      return b;
+    };
+    const air = (...bulbs) => {
+      const n = Object.assign(new EventEmitter(), { state: "poweredOn", stopped: 0, scans: 0, stop: () => n.stopped++, stopScanningAsync: async () => {} });
+      // a first advertisement without Nanoleaf's data, as a real bulb sends
+      n.startScanningAsync = async (_s, dup) => (n.scans++, setTimeout(() => {
+        n.emit("discover", { id: "bare", rssi: -50, advertisement: { localName: "Nanoleaf A19" } });
+        if (dup) for (const b of bulbs) n.emit("discover", b.p);
+      }, 2));
+      return () => n;
+    };
+    const quick = { scanMs: 20, stepMs: 60, log: () => {} };
+    const init = (args, nobleFn) => nb.init(args, nobleFn, quick);
+
+    for (const [model, code] of [["NL45", "123-45-678"], ["NL67", "1234-567-8901"]]) {
+      const b = fakeBulb({ model, code: code.replace(/-/g, "") });
+      const nobleFn = air(b);
+      const options = await init(["--code", code, "--brightness", "40"], nobleFn);
+      assert.deepStrictEqual(options, { device: DEV, token: [...b.tokens][0], brightness: 40 });
+      assert.deepStrictEqual([b.p.state, nobleFn().stopped], ["disconnected", 1]);
+
+      const d = nb.create(options, nobleFn, quick);
+      b.connects = 0;
+      await d.setState("done");
+      assert.deepStrictEqual(b.sets, [["lb/0/hu", 219], ["lb/0/sa", 100], ["lb/0/pb", 40], ["lb/0/oo", 1]]);
+      await d.setState("waiting");
+      assert.deepStrictEqual([b.sets[4], b.connects], [["lb/0/hu", 0], 1], "the connection is kept between states");
+
+      // a link that dropped while idle on a colour is reopened at once, not in 30 s
+      b.p.state = "disconnected";
+      await d.setState("stuck");
+      assert.deepStrictEqual([b.connects, b.sets[b.sets.length - 1]], [2, ["lb/0/oo", 1]]);
+
+      // Light.close() asks for idle while a change is still in flight
+      b.slow = 5;
+      await Promise.all([d.setState("working"), d.setState("idle")]);
+      assert.deepStrictEqual([b.on, b.p.state, b.connects], [0, "disconnected", 2]);
+      b.slow = 0;
+
+      // the next turn goes straight to the bulb: hearing it advertise can take 10 s
+      const scans = nobleFn().scans;
+      await d.setState("working");
+      assert.deepStrictEqual([b.on, b.connects, nobleFn().scans - scans], [1, 3, 0]);
+      await d.setState("idle");
+      // ... and looks again when that fails
+      const connect = b.p.connectAsync;
+      b.p.connectAsync = async () => { b.p.connectAsync = connect; throw new Error("unknown peripheral"); };
+      await d.setState("working");
+      assert.deepStrictEqual([b.on, nobleFn().scans - scans], [1, 1]);
+      await d.setState("idle");
+
+      // a bulb that stops answering fails within the step limit, and works again after
+      b.hang = true;
+      await assert.rejects(d.setState("working"), (e) => /no answer/.test(e.message) && !e.message.includes(options.token));
+      assert.strictEqual(b.p.state, "disconnected");
+      b.hang = false;
+      await d.setState("working");
+      assert.strictEqual(b.on, 1);
+      await d.close();
+      assert.strictEqual(b.p.state, "disconnected");
+
+      b.status = 3;
+      const refused = nb.create(options, nobleFn, quick);
+      await assert.rejects(refused.setState("done"), /status 3/);
+      b.status = 0;
+
+      // a reset bulb no longer knows the token
+      b.tokens.clear();
+      await assert.rejects(d.setState("working"), (e) => /did not accept/.test(e.message) && !e.message.includes(options.token));
+    }
+
+    const one = fakeBulb();
+    await assert.rejects(init(["--code", "87654321"], air(one)), /refused the setup code/);
+    await assert.rejects(init(["--code", "1234"], air(one)), /8 digits/);
+    await assert.rejects(init(["--code", "12345678", "--brightness", "500"], air(one)), /--brightness/);
+    await assert.rejects(init([], air(one)), /--code/);
+    await assert.rejects(init(["--code", "12345678"], air()), /not found/);
+    await assert.rejects(init(["--code", "12345678"], air(fakeBulb({ full: true }))), /factory reset/);
+    assert.strictEqual(one.tokens.size, 0);
+    const v5 = fakeBulb({ model: "NL67", fw: [5, 0, 0], code: "12345678901" });
+    await assert.rejects(init(["--code", "12345678901"], air(v5)), /firmware 5\.0\.0/);
+    await assert.rejects(nb.create({ device: DEV, token: "00" }, air(v5), quick).setState("done"), /firmware 5\.0\.0/, "the app can update a paired bulb");
+    await assert.rejects(init(["--code", "12345678"], air(fakeBulb({ model: "NL55" }))), /not found/, "strips are not covered");
+
+    const two = [one, fakeBulb({ dev: "00000000000000b2" })];
+    await assert.rejects(init(["--scan"], air(...two)), (e) => /00a1 .*NL45.*3\.0\.2/.test(e.message) && /00b2/.test(e.message) && !e.message.includes(DEV));
+    await assert.rejects(init(["--code", "12345678"], air(...two)), /--id/);
+    assert.strictEqual((await init(["--code", "12345678", "--id", "00b2"], air(...two))).device, "00000000000000b2");
+    await assert.rejects(nb.create({}, air(one), quick).setState("done"), /init --driver nanoleaf-ble/);
+  }
+
+  // light.json holds tokens: private, also when an older version left it readable
+  if (process.platform !== "win32") {
+    const fs = require("fs"), path = require("path");
+    const home = fs.mkdtempSync(path.join(require("os").tmpdir(), "vibe-light-"));
+    const file = path.join(home, ".vibeaudio", "light.json");
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(file, "{}", { mode: 0o644 });
+    const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "../bin/vibeaudio-light.js"), "init", "--driver", "govee", "--ip", "9.9.9.9"],
+      { env: { ...process.env, HOME: home }, encoding: "utf8", timeout: 20000, killSignal: "SIGKILL" });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.deepStrictEqual([fs.statSync(file).mode & 0o777, JSON.parse(fs.readFileSync(file)).options.ip, fs.readdirSync(path.dirname(file))], [0o600, "9.9.9.9", ["light.json"]]);
+    fs.rmSync(home, { recursive: true });
+  }
+
   // the install guard
   {
     const { ephemeralReason } = require("../src/guard");
     const sep = require("path").sep;
     assert.strictEqual(ephemeralReason(["", "home", ".npm", "_npx", "ab", "node_modules", "x.js"].join(sep)), "npx");
     assert.strictEqual(ephemeralReason(["", "usr", "lib", "node_modules", "x.js"].join(sep)), null);
-    for (const d of [shortcuts, matter, ...["nanoleaf", "hue", "govee", "ble", "homekit-switch"].map((n) => require("../src/drivers/" + n))]) assert.ok(d.reach, "every driver says what reach it needs");
+    for (const d of [shortcuts, matter, ...["nanoleaf", "hue", "govee", "ble", "nanoleaf-ble", "homekit-switch"].map((n) => require("../src/drivers/" + n))]) assert.ok(d.reach, "every driver says what reach it needs");
   }
 
   console.log("vibeaudio-light: all passed");
