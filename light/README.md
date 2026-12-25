@@ -15,6 +15,8 @@ npm i -g vibeaudio vibeaudio-light
 vibe --install-hooks
 ```
 
+`vibeaudio-light` is **not on npm yet**. Until it is, install it from a checkout of this repository, in `light/`: `npm pack`, then `npm i -g ./vibeaudio-light-0.1.0.tgz`. Not `npm link` or `npm i -g .`: they link to the checkout, from where Node does not find a globally installed Bluetooth or HomeKit module.
+
 Install globally, not through `npx`: a login service must not depend on an evictable cache.
 
 ## Set up the `shortcuts` driver (macOS, anything in Apple Home)
@@ -30,7 +32,7 @@ Reach: the Mac must be in Bluetooth range of the bulb, or a home hub must relay.
 
 Talks to the bulb directly over Bluetooth, using Nanoleaf's own protocol beside HomeKit's. No server, no Thread border router, no Apple ID.
 
-1. `npm i -g @stoprocent/noble` (Bluetooth for Node, with prebuilt binaries for macOS, Linux and Windows).
+1. `npm i -g @stoprocent/noble` (Bluetooth for Node, with prebuilt binaries for macOS, Linux and Windows). If npm warns that it skipped install scripts, ignore it: on macOS the prebuilt binary worked without them.
 2. Switch the bulb on. `vibeaudio-light init --driver nanoleaf-ble --scan` lists the bulbs in range, each with a short ID.
 3. `vibeaudio-light init --driver nanoleaf-ble --code <setup code>`: the digits printed on the bulb by the QR code, 8 on a HomeKit bulb and 11 on a Matter one, dashes optional. Add `--id <short ID>` if there are several bulbs, and `--brightness 1-100`. The code is not saved, but your shell may keep it in its history.
 4. `vibeaudio-light test`, then `vibeaudio-light start`.
@@ -76,7 +78,7 @@ Colours, where the driver sets them: working green, waiting red, stuck amber, do
 - Latest state wins: changes superseded while the bulb is slow are dropped, not queued.
 - `done` / `failed` show when the last session finishes and stay until the next event, falling back to `idle` after 15 minutes.
 - `vibe --events` is restarted if it exits; `vibe --state` is checked every minute so a crashed agent does not leave the bulb on `working`.
-- On Ctrl+C or SIGTERM the bulb is set to `idle`. If the bulb is unreachable, `start` logs and retries every 30 s.
+- On Ctrl+C, SIGTERM or a closed terminal the bulb is set to `idle`, for 15 s at most; a second Ctrl+C quits at once. If the bulb is unreachable, `start` logs and retries every 30 s.
 
 Not built yet: start at login (LaunchAgent / systemd / Task Scheduler) and running `matter-server` as a service. See issue #127.
 

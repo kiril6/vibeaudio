@@ -373,9 +373,10 @@ const slowDriver = (ms) => {
       assert.deepStrictEqual([b.sets[4], b.connects], [["lb/0/hu", 0], 1], "the connection is kept between states");
 
       // a link that dropped while idle on a colour is reopened at once, not in 30 s
+      const before = nobleFn().scans;
       b.p.state = "disconnected";
       await d.setState("stuck");
-      assert.deepStrictEqual([b.connects, b.sets[b.sets.length - 1]], [2, ["lb/0/oo", 1]]);
+      assert.deepStrictEqual([b.connects, b.sets[b.sets.length - 1], nobleFn().scans - before], [2, ["lb/0/oo", 1], 0], "and without a search");
 
       // Light.close() asks for idle while a change is still in flight
       b.slow = 5;

@@ -85,13 +85,18 @@ async function start() {
   const light = new Light(driver, { log: (m) => console.error(`vibeaudio-light: ${m}`) });
   light.event(first.status);
   const stop = watch(light, { log: (m) => console.error(`vibeaudio-light: ${m}`) });
+  let quitting = false;
   const quit = async () => {
+    if (quitting) process.exit(1);
+    quitting = true;
     stop();
-    await light.close();
+    console.error("vibeaudio-light: switching the bulb off (Ctrl+C again to quit now)");
+    // An unreachable bulb must not hold the terminal; a slow one (Apple Home, 5-10 s) gets its time.
+    const off = await Promise.race([light.close().then(() => true), new Promise((r) => setTimeout(r, 15000))]);
+    if (!off) console.error("vibeaudio-light: the bulb did not answer; it may still be lit");
     process.exit(0);
   };
-  process.on("SIGINT", quit);
-  process.on("SIGTERM", quit);
+  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, quit);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);

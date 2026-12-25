@@ -153,7 +153,8 @@ function create({ device, token, brightness = 100 } = {}, nobleFn = loadNoble, {
     const { h, s } = state === "idle" ? {} : hs(COLORS[state]);
     const commands = state === "idle" ? [["lb/0/oo", Buffer.from([0])]]
       : [["lb/0/hu", u16(Math.round(h))], ["lb/0/sa", u16(Math.round(s * 100))], ["lb/0/pb", u16(brightness)], ["lb/0/oo", Buffer.from([1])]];
-    // A kept connection may be long gone (the computer slept): then look for the bulb and try once more.
+    if (link && link.p.state !== "connected") await drop(); // it went while nothing changed
+    // What we know may be stale (the computer slept): then look for the bulb and try once more.
     for (let known = !!bulb; ; known = false) {
       try {
         if (!link) {
