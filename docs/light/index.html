@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VibeAudio Light — a smart bulb that shows what your AI agents are doing</title>
+<meta name="description" content="Blue while your AI coding agents work, orange when one needs you, green when they finish. A free, open source add-on for VibeAudio that sets a smart bulb from Claude Code, Codex, Cursor and more.">
+<meta property="og:title" content="A smart bulb that shows what your AI agents are doing">
+<meta property="og:description" content="Blue while they work, orange when one needs you, green when they finish. A free, open source add-on for VibeAudio.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kiril6.github.io/vibeaudio/light/">
+<meta property="og:image" content="https://kiril6.github.io/vibeaudio/light/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An orange light bulb beside the words: See which agent needs you.">
+<link rel="canonical" href="https://kiril6.github.io/vibeaudio/light/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231a0f2e'/%3E%3Cstop offset='1' stop-color='%2307050d'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='0.55' stop-color='%23ff2e97'/%3E%3Cstop offset='1' stop-color='%23ffb454'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url%28%23bg%29'/%3E%3Crect x='6' y='6' width='500' height='500' rx='106' fill='none' stroke='%233c2a5e' stroke-width='4'/%3E%3Cpath d='M120 300V272a136 136 0 0 1 272 0V300' fill='none' stroke='url%28%23g%29' stroke-width='30' stroke-linecap='round'/%3E%3Crect x='86' y='286' width='76' height='136' rx='32' fill='url%28%23g%29'/%3E%3Crect x='350' y='286' width='76' height='136' rx='32' fill='url%28%23g%29'/%3E%3Cg fill='%2300e5ff'%3E%3Crect x='212' y='326' width='22' height='56' rx='11'/%3E%3Crect x='245' y='296' width='22' height='116' rx='11'/%3E%3Crect x='278' y='318' width='22' height='72' rx='11'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens and shared pieces are copied from ../index.html; keep them in step. */
+:root{
+  --bg:#07050d; --bg-raised:#120b1f; --bg-card:#140c22; --line:#3c2a5e;
+  --ink:#f2ecff; --ink-dim:#b3a3d6; --ink-faint:#9584be;
+  --pink:#ff2e97; --cyan:#00e5ff;
+  --display:"Audiowide", "Arial Narrow", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  color-scheme:dark;
+}
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono); font-size:15px; line-height:1.6; overflow-x:hidden; }
+h1,h2,h3{ font-family:var(--display); font-weight:400; letter-spacing:-0.01em; margin:0; }
+p{ margin:0; }
+a{ color:var(--cyan); text-decoration-color:rgba(0,229,255,.4); }
+a:hover{ text-decoration-color:var(--cyan); }
+::selection{ background:var(--pink); color:#07050d; }
+:focus-visible{ outline:2px solid var(--cyan); outline-offset:3px; }
+code{ font-family:var(--mono); color:var(--ink); }
+.wrap{ max-width:1080px; margin:0 auto; padding:0 28px; }
+section{ padding:80px 0; border-top:1px solid var(--line); scroll-margin-top:64px; }
+section h2{ font-size:28px; text-wrap:balance; }
+.lead{ color:var(--ink-dim); margin-top:14px; max-width:62ch; }
+
+.topnav{ position:sticky; top:0; z-index:30; padding-top:env(safe-area-inset-top); background:rgba(7,5,13,.86); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+.topnav-inner{ display:flex; align-items:center; gap:24px; padding-top:16px; padding-bottom:16px; }
+.topnav-logo{ font-family:var(--display); font-size:15px; color:var(--ink); text-decoration:none; letter-spacing:.02em; white-space:nowrap; margin-right:auto; }
+.topnav-logo .logo-mark{ vertical-align:-5px; margin-right:6px; }
+.topnav-logo em{ font-style:normal; color:var(--pink); }
+.topnav-links{ display:flex; gap:26px; }
+.topnav-links a{ font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); text-decoration:none; }
+.topnav-links a:hover{ color:var(--cyan); }
+.topnav-gh{ display:flex; }
+.topnav-gh svg{ width:18px; height:18px; fill:var(--ink-dim); }
+.topnav-gh:hover svg{ fill:var(--cyan); }
+@media (max-width:760px){ .topnav-links{ display:none; } }
+
+/* The bulb: one colour drives the glass, the glow and the wash behind the hero. */
+.hero{ --c:#FF7A00; --on:1; position:relative; overflow:hidden; }
+.hero::before{ content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle 620px at 74% 42%, var(--c), transparent 72%); opacity:calc(.3 * var(--on)); transition:opacity .5s; }
+.hero-grid{ position:relative; display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding-top:76px; padding-bottom:84px; }
+.hero h1{ font-size:clamp(34px,5.2vw,56px); line-height:1.1; text-wrap:balance; }
+.hero .sub{ color:var(--ink-dim); font-size:16px; max-width:48ch; margin:22px 0 30px; }
+.hero .fine{ color:var(--ink-faint); font-size:12.5px; margin-top:14px; max-width:52ch; }
+.demo{ display:flex; flex-direction:column; align-items:center; gap:20px; }
+.bulb{ width:min(230px,58vw); height:auto; overflow:visible; }
+.bulb .halo{ fill:var(--c); opacity:calc(.5 * var(--on)); filter:blur(34px); transition:fill .35s, opacity .35s; }
+.bulb .glass{ fill:var(--c); fill-opacity:calc(.12 + .88 * var(--on)); stroke:#6d5a96; stroke-width:2; transition:fill .35s, fill-opacity .35s; }
+.bulb .shine{ fill:#fff; opacity:calc(.08 + .4 * var(--on)); }
+.hero.pulse .halo, .hero.pulse .glass{ animation:pulse 2.4s ease-in-out infinite; }
+@keyframes pulse{ 50%{ opacity:.35; } }
+.states{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:400px; }
+.state{ display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:5px; background:var(--bg-raised); color:var(--ink-dim); font:600 12.5px var(--mono); cursor:pointer; }
+.state:hover{ color:var(--ink); border-color:var(--ink-faint); }
+.state[aria-pressed="true"]{ color:var(--ink); border-color:var(--ink); }
+.dot{ width:11px; height:11px; border-radius:50%; background:var(--s); flex:none; }
+.dot.off{ background:none; border:1px solid var(--ink-faint); }
+.says{ text-align:center; color:var(--ink); min-height:3.2em; max-width:36ch; }
+@media (max-width:860px){ .hero-grid{ grid-template-columns:1fr; padding-top:48px; gap:44px; } .hero::before{ background:radial-gradient(circle 460px at 50% 72%, var(--c), transparent 72%); } }
+
+.code-copy{ display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:460px; background:var(--bg-raised); border:1px solid var(--line); border-radius:6px; padding:8px 8px 8px 16px; font-size:13px; }
+.code-copy code{ overflow-wrap:anywhere; }
+.copy-btn{ background:none; border:1px solid var(--line); color:var(--ink-dim); border-radius:4px; min-width:56px; height:34px; cursor:pointer; flex:none; font:600 12px var(--mono); }
+.copy-btn:hover{ color:var(--cyan); border-color:var(--cyan); }
+
+.shows{ width:100%; border-collapse:collapse; margin-top:32px; font-size:14px; }
+.shows th{ text-align:left; font-weight:600; font-size:12.5px; color:var(--ink-faint); padding:0 16px 10px 0; }
+.shows td{ padding:14px 16px 14px 0; border-top:1px solid var(--line); vertical-align:top; color:var(--ink-dim); }
+.shows td:first-child{ color:var(--ink); }
+.shows .dot{ display:inline-block; margin-right:10px; vertical-align:-1px; }
+.note{ color:var(--ink-faint); font-size:13px; margin-top:16px; max-width:70ch; }
+
+.steps{ display:grid; gap:34px; margin-top:34px; padding:0; list-style:none; counter-reset:s; }
+.steps li{ counter-increment:s; display:grid; grid-template-columns:44px minmax(0,1fr); }
+.steps li::before{ content:counter(s); font-family:var(--display); color:var(--pink); font-size:22px; line-height:1.2; }
+.steps h3{ font-size:17px; margin-bottom:8px; }
+.steps p{ color:var(--ink-dim); max-width:62ch; }
+.steps .code-copy{ margin-top:14px; }
+
+.faq{ margin-top:28px; border-bottom:1px solid var(--line); }
+.faq details{ border-top:1px solid var(--line); }
+.faq summary{ cursor:pointer; padding:18px 0; font-weight:600; }
+.faq summary:hover{ color:var(--cyan); }
+.faq p{ color:var(--ink-dim); max-width:70ch; padding-bottom:20px; }
+
+footer{ border-top:1px solid var(--line); padding:40px 0 64px; color:var(--ink-faint); font-size:13px; }
+footer .wrap{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+footer a{ color:var(--ink-dim); }
+
+@media (max-width:560px){
+  .wrap{ padding-left:20px; padding-right:20px; }
+  section{ padding:60px 0; }
+  .code-copy{ padding-left:12px; font-size:11.5px; }
+  .shows thead{ display:none; }
+  .shows td{ display:block; border:0; padding:0; }
+  .shows tr{ display:block; border-top:1px solid var(--line); padding:14px 0; }
+  .shows td:first-child{ margin-bottom:4px; }
+}
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } *, *::before{ animation:none !important; transition:none !important; } }
+</style>
+<script data-goatcounter="https://vibeaudio.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap topnav-inner">
+    <a class="topnav-logo" href="../"><svg class="logo-mark" viewBox="60 100 392 340" width="30" height="26" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#a855f7"/><stop offset=".55" stop-color="#ff2e97"/><stop offset="1" stop-color="#ffb454"/></linearGradient></defs><path d="M120 300V272a136 136 0 0 1 272 0V300" fill="none" stroke="url(#lg)" stroke-width="30" stroke-linecap="round"/><rect x="86" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><rect x="350" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><g class="bars" fill="#00e5ff"><rect x="212" y="326" width="22" height="56" rx="11"/><rect x="245" y="296" width="22" height="116" rx="11"/><rect x="278" y="318" width="22" height="72" rx="11"/></g></svg> VIBE<em>AUDIO</em></a>
+    <div class="topnav-links">
+      <a href="#colours">Colours</a>
+      <a href="#set-up">Set up</a>
+      <a href="#questions">Questions</a>
+      <a href="../">Music</a>
+    </div>
+    <a class="topnav-gh" href="https://github.com/kiril6/vibeaudio" aria-label="GitHub">
+      <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    </a>
+  </div>
+</nav>
+
+<main>
+<div class="hero pulse" id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>See which agent needs you.</h1>
+      <p class="sub">VibeAudio Light sets a smart bulb to what your AI coding agents are doing. Look up from your phone or across the room, and you know if it is your turn.</p>
+      <div class="code-copy"><code>npm i -g vibeaudio vibeaudio-light</code><button class="copy-btn" data-copy="npm i -g vibeaudio vibeaudio-light">Copy</button></div>
+      <p class="fine">Free and open source. It works with the music, or without it. So far it has run on one real bulb: a Nanoleaf Essentials, over Bluetooth from a Mac.</p>
+    </div>
+    <div class="demo">
+      <svg class="bulb" viewBox="0 0 200 280" aria-hidden="true">
+        <circle class="halo" cx="100" cy="96" r="92"/>
+        <path class="glass" d="M100 10a84 84 0 0 0-52 150c14 12 20 26 22 42h60c2-16 8-30 22-42A84 84 0 0 0 100 10Z"/>
+        <path class="shine" d="M52 74c6-20 20-33 38-38 4-1 6 4 2 6-15 7-25 18-31 34-2 6-11 4-9-2Z"/>
+        <g fill="#241639" stroke="#6d5a96" stroke-width="2"><rect x="68" y="204" width="64" height="16" rx="5"/><rect x="70" y="222" width="60" height="14" rx="5"/><rect x="74" y="238" width="52" height="14" rx="5"/><path d="M84 254h32l-7 12H91z"/></g>
+      </svg>
+      <p class="says" id="says" aria-live="polite">An agent needs you. After a minute it starts to pulse.</p>
+      <div class="states" role="group" aria-label="Show a state on the bulb">
+        <button class="state" aria-pressed="false" data-c="#0096FF" data-on=".55" data-says="An agent is working. Half brightness, so it stays in the background."><i class="dot" style="--s:#0096FF"></i>Working</button>
+        <button class="state" aria-pressed="true" data-c="#FF7A00" data-on="1" data-pulse data-says="An agent needs you. After a minute it starts to pulse."><i class="dot" style="--s:#FF7A00"></i>Needs you</button>
+        <button class="state" aria-pressed="false" data-c="#DC2626" data-on="1" data-says="An agent is stuck: it keeps failing at the same thing."><i class="dot" style="--s:#DC2626"></i>Stuck</button>
+        <button class="state" aria-pressed="false" data-c="#00C83C" data-on=".55" data-says="All agents have finished."><i class="dot" style="--s:#00C83C"></i>Finished</button>
+        <button class="state" aria-pressed="false" data-c="#9333EA" data-on="1" data-says="The last turn failed."><i class="dot" style="--s:#9333EA"></i>Failed</button>
+        <button class="state" aria-pressed="false" data-c="#4b3a70" data-on="0" data-says="Nothing is running. The bulb is off."><i class="dot off"></i>Off</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="colours">
+  <div class="wrap">
+    <h2>What the light shows</h2>
+    <p class="lead">With several agents running, the bulb shows the most urgent one. Needing you comes first, then stuck, then working.</p>
+    <table class="shows">
+      <thead><tr><th scope="col">What happens</th><th scope="col">Light</th></tr></thead>
+      <tbody>
+        <tr><td>An agent is working</td><td><i class="dot" style="--s:#0096FF"></i>Blue, half brightness</td></tr>
+        <tr><td>An agent needs you</td><td><i class="dot" style="--s:#FF7A00"></i>Orange, and a slow pulse after a minute *</td></tr>
+        <tr><td>An agent keeps failing at the same thing</td><td><i class="dot" style="--s:#DC2626"></i>Red</td></tr>
+        <tr><td>One agent finishes, others still work</td><td><i class="dot" style="--s:#00C83C"></i>Green for 3 seconds, violet if it failed *</td></tr>
+        <tr><td>The last agent finishes</td><td><i class="dot" style="--s:#00C83C"></i>Green, half brightness, up to 15 minutes</td></tr>
+        <tr><td>The last turn fails</td><td><i class="dot" style="--s:#9333EA"></i>Violet, up to 15 minutes</td></tr>
+        <tr><td>You press Esc, or nothing is running</td><td><i class="dot off"></i>Off</td></tr>
+      </tbody>
+    </table>
+    <p class="note">* Needs a bulb that changes in well under a second, so today only a Nanoleaf Essentials over Bluetooth. Half brightness is half of what you set.</p>
+  </div>
+</section>
+
+<section id="set-up">
+  <div class="wrap">
+    <h2>Set it up</h2>
+    <ol class="steps">
+      <li><div>
+        <h3>Connect VibeAudio to your agents</h3>
+        <p>This is how the light knows what they are doing. Prefer no music? Add <code>vibe --music off</code>.</p>
+        <div class="code-copy"><code>vibe --install-hooks</code><button class="copy-btn" data-copy="vibe --install-hooks">Copy</button></div>
+      </div></li>
+      <li><div>
+        <h3>Add your light</h3>
+        <p>A menu asks which light you have, tells you what to press or type, then shows every colour. Have the bulb switched on.</p>
+        <p style="margin-top:10px">Nanoleaf Essentials: first run <code>npm i -g @stoprocent/noble</code>, the Bluetooth module it needs. You will type the setup code printed on the bulb.</p>
+        <div class="code-copy"><code>vibeaudio-light</code><button class="copy-btn" data-copy="vibeaudio-light">Copy</button></div>
+      </div></li>
+      <li><div>
+        <h3>Start it at every login</h3>
+        <p>On a Mac, one command starts it now and at every login. On Linux and Windows, run <code>vibeaudio-light start</code> yourself.</p>
+        <div class="code-copy"><code>vibeaudio-light login on</code><button class="copy-btn" data-copy="vibeaudio-light login on">Copy</button></div>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Which lights work?</summary><p>Tested on a real device: one Nanoleaf Essentials bulb over Bluetooth, from a Mac. Support for other lights is written but experimental, because nobody has run it on the hardware yet. The <a href="https://github.com/kiril6/vibeaudio/blob/main/light/README.md">light's README</a> lists them and says how each was checked. If yours works, or does not, please <a href="https://github.com/kiril6/vibeaudio/issues">tell us</a>.</p></details>
+      <details><summary>Do I need a hub or a server?</summary><p>Not for a Nanoleaf Essentials bulb: your computer talks to it directly over Bluetooth, so it has to be in range. Some other lights need their own bridge or app.</p></details>
+      <details><summary>Can it be the only lamp in the room?</summary><p>Better not. The bulb goes off when no agent is running, so use it as a status light on your desk or shelf.</p></details>
+      <details><summary>Which agents does it follow?</summary><p>Every agent VibeAudio connects to, including Claude Code, Codex, Cursor, Gemini CLI and Copilot. Not every agent reports every state: some never say that they wait for you or that a command failed.</p></details>
+      <details><summary>How do I dim it or switch it off for a while?</summary><p><code>vibeaudio-light brightness 30</code> dims it. <code>vibeaudio-light off</code> keeps it dark until <code>vibeaudio-light on</code>.</p></details>
+      <details><summary>How do I remove it?</summary><p>Run <code>vibeaudio-light login off</code>, then <code>npm rm -g vibeaudio-light</code>. VibeAudio itself keeps working.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>An optional add-on for <a href="../">VibeAudio</a>. Not affiliated with any light maker.</span>
+    <span><a href="https://www.npmjs.com/package/vibeaudio-light">npm</a> · <a href="https://github.com/kiril6/vibeaudio/tree/main/light">Source</a> · MIT © 2026</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var hero = document.getElementById("hero"), says = document.getElementById("says");
+  var states = document.querySelectorAll(".state");
+  states.forEach(function(b){
+    b.addEventListener("click", function(){
+      states.forEach(function(o){ o.setAttribute("aria-pressed", String(o === b)); });
+      hero.style.setProperty("--c", b.dataset.c);
+      hero.style.setProperty("--on", b.dataset.on);
+      hero.classList.toggle("pulse", "pulse" in b.dataset);
+      says.textContent = b.dataset.says;
+    });
+  });
+  document.querySelectorAll(".copy-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      navigator.clipboard.writeText(b.dataset.copy).then(function(){
+        b.textContent = "Copied";
+        setTimeout(function(){ b.textContent = "Copy"; }, 1400);
+      }).catch(function(){});
+    });
+  });
+})();
+</script>
+</body>
+</html>
