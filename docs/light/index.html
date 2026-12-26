@@ -442,7 +442,7 @@ footer a{ color:var(--ink-dim); }
   // The sound is what VibeAudio plays: music while an agent works, and its own chimes.
   // The clips load on the first press, not with the page.
   function load(){
-    if (!clips) clips = Promise.all(["house-session", "chime-attention", "chime-success", "chime-failure"].map(function(n){
+    if (!clips) clips = Promise.all(["lofi-session", "chime-attention", "chime-success", "chime-failure"].map(function(n){
       return fetch("../audio/" + n + ".m4a").then(function(res){
         if (!res.ok) throw new Error(n);
         return res.arrayBuffer();
