@@ -28,7 +28,7 @@
   "description": "Procedural focus music while your AI coding agent thinks. Every note synthesized in code, no audio assets, a different arrangement per project.",
   "url": "https://kiril6.github.io/vibeaudio/",
   "downloadUrl": "https://www.npmjs.com/package/vibeaudio",
-  "codeRepository": "https://github.com/kiril6/vibeaudio",
+  "sameAs": "https://github.com/kiril6/vibeaudio",
   "license": "https://opensource.org/licenses/MIT",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -38,6 +38,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
+/* As wide as Audiowide, so headings do not move when the real font arrives. */
+@font-face{ font-family:"Audiowide Fallback"; src:local("Arial"), local("Roboto"); size-adjust:125%; }
 :root{
   --bg:#07050d;
   --bg-raised:#120b1f;
@@ -69,7 +71,7 @@
   --c-gamelan:#e6b866;
   --c-musicbox:#ffc2e2;
 
-  --display:"Audiowide", "Arial Narrow", sans-serif;
+  --display:"Audiowide", "Audiowide Fallback", sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", monospace;
 }
 [data-theme="light"]{ color-scheme: light; }
@@ -312,7 +314,7 @@ html{ scroll-behavior:smooth; }
 .how-col .tag{ display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--pink); margin-bottom:12px; text-shadow:0 0 8px rgba(255,46,151,.5); }
 .how-col p{ color:var(--ink-dim); font-size:13px; }
 
-.shield-badges{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:34px; }
+.shield-badges{ display:flex; flex-wrap:wrap; gap:8px; min-height:30px; margin-bottom:34px; }
 @media (max-width:520px){ .shield-badges .chip-static{ display:none; } .shield-badges{ margin-bottom:22px; } }
 .chip{
   --chip:var(--cyan);
@@ -602,6 +604,7 @@ footer a{ color:var(--ink-dim); }
   <h2 style="font-size:30px;">Three chimes, three meanings.</h2>
   <p style="color:var(--ink-dim);max-width:56ch;margin-top:10px;">Ctrl+C is silent on purpose — an aborted run is never reported as done.</p>
   <div class="chime-grid" id="chime-grid"></div>
+  <p style="color:var(--ink-dim);max-width:60ch;margin-top:28px;">Sound off, or across the room? A bulb can show the same thing: blue while an agent works, orange when it needs you, green when it is done. <a href="light/">See the smart light for your agents</a>.</p>
 </section>
 
 <section class="wrap">
@@ -697,7 +700,7 @@ footer a{ color:var(--ink-dim); }
       <div class="feat"><h3>Hears when it's stuck</h3><p>When 4 of an agent's last 8 tool calls fail, a soft heartbeat joins the music — the loop that goes nowhere, made audible. With music off it plays once on its own.</p></div>
       <div class="feat"><h3>Status line</h3><p><code>vibe --statusline</code> — one plain line for tmux or your prompt: <code>working ×2</code>, <code>waiting: api</code>. Empty when idle, about 40 ms, no <code>jq</code>.</p></div>
       <div class="feat"><h3>Live dashboard</h3><p><code>vibe --dashboard</code> — a read-only page of every agent: waiting first, then stuck, then working. Local only, no dependencies.</p></div>
-      <div class="feat"><h3><a href="light/" style="color:inherit">A bulb that shows it</a></h3><p>Optional add-on, <code>vibeaudio-light</code>: blue while agents work, orange when one needs you, red when stuck, green when done. Runs on a Nanoleaf Essentials bulb over Bluetooth from a Mac; Hue, Govee, Matter and others are experimental.</p></div>
+      <div class="feat"><h3><a href="light/" style="color:inherit">A bulb that shows it</a></h3><p>Optional add-on, <code>vibeaudio-light</code>: blue while agents work, orange when one needs you, red when stuck, green when done. Runs on a Nanoleaf Essentials bulb over Bluetooth from a Mac; Hue, Govee, Matter and others are experimental. <a href="light/">How the light works</a>.</p></div>
       <div class="feat"><h3>Beyond agents</h3><p><code>vibe --announce "deploy" --exit-code $?</code> — the same chimes for CI runs, deploys and scripts. Always exits 0, repeats are dropped.</p></div>
       <div class="feat"><h3><a href="https://github.com/kiril6/vibeaudio#build-on-it-vibe---state-and-vibe---events" style="color:inherit">Build on it</a></h3><p><code>vibe --state</code> and <code>vibe --events</code> — every agent's state as JSON, for lights, menu bars and status lines.</p></div>
       <div class="feat"><h3>Chime in key</h3><p>The done chime is the tonic chord of the music you were hearing, so it lands as the resolution.</p></div>
