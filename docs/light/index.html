@@ -76,13 +76,29 @@ section h2{ font-size:28px; text-wrap:balance; }
 @keyframes bar2{ 0%,100%{ transform:scaleY(1); } 25%{ transform:scaleY(.517); } 50%{ transform:scaleY(1.034); } 75%{ transform:scaleY(.448); } }
 @keyframes bar3{ 0%,100%{ transform:scaleY(1); } 25%{ transform:scaleY(.417); } 50%{ transform:scaleY(1.444); } 75%{ transform:scaleY(.889); } }
 .topnav-logo em{ font-style:normal; color:var(--pink); }
+.topnav-logo b{ font-weight:inherit; color:var(--amber); }
 .topnav-links{ display:flex; gap:26px; }
 .topnav-links a{ font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); text-decoration:none; }
 .topnav-links a:hover{ color:var(--cyan); }
 .topnav-gh{ display:flex; }
 .topnav-gh svg{ width:18px; height:18px; fill:var(--ink-dim); }
 .topnav-gh:hover svg{ fill:var(--cyan); }
-@media (max-width:980px){ .topnav-links{ display:none; } }
+.btn{
+  font-family:var(--mono); font-size:13.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  border:1px solid var(--cyan); background:rgba(0,229,255,.05); color:var(--cyan);
+  padding:13px 22px; border-radius:5px; cursor:pointer;
+  display:inline-flex; align-items:center; gap:10px;
+  transition:box-shadow .2s, transform .18s, background .2s;
+}
+.btn:hover{ box-shadow:0 0 22px rgba(0,229,255,.5); background:rgba(0,229,255,.1); transform:translateY(-1px); }
+.btn:active{ transform:translateY(0); }
+.btn-primary{ background:var(--pink); color:#1a0410; border-color:var(--pink); box-shadow:0 0 24px rgba(255,46,151,.45); }
+.btn-primary:hover{ background:#ff57ab; box-shadow:0 0 38px rgba(255,46,151,.8); }
+.topnav .btn{ padding:8px 16px; font-size:12px; flex:none; }
+@media (max-width:1040px){ .topnav-inner{ gap:18px; } .topnav-links{ gap:18px; } .vol-control .vol-val{ display:none; } }
+@media (max-width:940px){ .topnav-links{ display:none; } }
+@media (max-width:600px){ .topnav-inner{ gap:14px; } }
+@media (max-width:380px){ .topnav-gh{ display:none; } .topnav-logo{ font-size:13px; } }
 
 .vol-control{ display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-dim); background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:20px; padding:4px 10px; }
 .vol-btn{ background:none; border:none; color:var(--cyan); cursor:pointer; padding:0; line-height:0; display:flex; align-items:center; transition:filter .2s; }
@@ -95,13 +111,13 @@ section h2{ font-size:28px; text-wrap:balance; }
 .vol-slider::-moz-range-thumb{ width:10px; height:10px; border-radius:50%; background:var(--cyan); box-shadow:0 0 6px var(--cyan); border:none; cursor:pointer; }
 .vol-val{ font-size:11px; font-family:var(--mono); color:var(--ink-dim); width:34px; text-align:right; font-variant-numeric:tabular-nums; }
 @media (max-width:640px){ .vol-val{ display:none; } .vol-slider{ width:50px; } }
-@media (max-width:520px){ .vol-control{ display:none; } }
+@media (max-width:600px){ .vol-control{ display:none; } }
 
 .star-btn{ display:inline-flex; align-items:center; gap:8px; font-size:12px; letter-spacing:.04em; text-transform:uppercase;
   color:var(--ink-dim); text-decoration:none; border:1px solid var(--line); border-radius:5px; padding:7px 12px; transition:color .15s,border-color .15s,box-shadow .15s; }
 .star-btn:hover{ color:var(--amber); border-color:var(--amber); box-shadow:0 0 16px rgba(255,180,84,.35); }
 .star-btn svg{ width:16px; height:16px; fill:currentColor; }
-@media (max-width:520px){ .star-btn span{ display:none; } }
+@media (max-width:520px){ .star-btn{ display:none; } }
 
 /* A row of its own over both columns: the npm labels arrive late, and must not wrap and push the hero down. */
 .shield-badges{ position:relative; display:flex; flex-wrap:wrap; gap:8px; min-height:94px; padding-top:64px; margin-bottom:34px; }
@@ -151,6 +167,10 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 .state[aria-pressed="true"]{ color:var(--ink); border-color:var(--ink); }
 .dot{ width:11px; height:11px; border-radius:50%; background:var(--s); flex:none; }
 .dot.off{ background:none; border:1px solid var(--ink-faint); }
+/* No keyboard on a phone, so no hint there. */
+.kbd-hint{ font-size:11.5px; line-height:1.9; color:var(--ink-faint); margin-top:10px; }
+@media (hover:none){ .kbd-hint{ display:none; } }
+kbd{ background:var(--bg-raised); border:1px solid var(--line); border-radius:3px; padding:1px 5px; font-size:10.5px; font-family:var(--mono); color:var(--ink-dim); box-shadow:0 1px 0 var(--line); }
 .says{ color:var(--ink); min-height:4.8em; max-width:36ch; }
 @media (max-width:860px){ .hero-grid{ grid-template-columns:1fr; gap:44px; } .hero::before{ background:radial-gradient(circle 460px at 50% 72%, var(--c), transparent 72%); } }
 
@@ -202,10 +222,9 @@ footer a{ color:var(--ink-dim); }
 
 <nav class="topnav">
   <div class="wrap topnav-inner">
-    <a class="topnav-logo" href="../"><svg class="logo-mark" viewBox="60 100 392 340" width="30" height="26" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#a855f7"/><stop offset=".55" stop-color="#ff2e97"/><stop offset="1" stop-color="#ffb454"/></linearGradient></defs><path d="M120 300V272a136 136 0 0 1 272 0V300" fill="none" stroke="url(#lg)" stroke-width="30" stroke-linecap="round"/><rect x="86" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><rect x="350" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><g class="bars" fill="#00e5ff"><rect x="212" y="326" width="22" height="56" rx="11"/><rect x="245" y="296" width="22" height="116" rx="11"/><rect x="278" y="318" width="22" height="72" rx="11"/></g></svg> VIBE<em>AUDIO</em></a>
+    <a class="topnav-logo" href="../"><svg class="logo-mark" viewBox="60 100 392 340" width="30" height="26" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#a855f7"/><stop offset=".55" stop-color="#ff2e97"/><stop offset="1" stop-color="#ffb454"/></linearGradient></defs><path d="M120 300V272a136 136 0 0 1 272 0V300" fill="none" stroke="url(#lg)" stroke-width="30" stroke-linecap="round"/><rect x="86" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><rect x="350" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><g class="bars" fill="#00e5ff"><rect x="212" y="326" width="22" height="56" rx="11"/><rect x="245" y="296" width="22" height="116" rx="11"/><rect x="278" y="318" width="22" height="72" rx="11"/></g></svg> VIBE<em>AUDIO</em> <b>LIGHT</b></a>
     <div class="topnav-links">
       <a href="#colours">Colours</a>
-      <a href="#set-up">Set up</a>
       <a href="#commands">Commands</a>
       <a href="#questions">Questions</a>
       <a href="../">Music</a>
@@ -219,6 +238,7 @@ footer a{ color:var(--ink-dim); }
     <a class="topnav-gh" href="https://github.com/kiril6/vibeaudio/tree/main/light" aria-label="VibeAudio Light on GitHub">
       <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
     </a>
+    <a class="btn btn-primary" href="#set-up">Install</a>
   </div>
 </nav>
 
@@ -253,6 +273,7 @@ footer a{ color:var(--ink-dim); }
         <div>
           <p class="says" id="says" aria-live="polite">An agent needs you. After a minute it starts to pulse.</p>
           <button class="state play" id="play" hidden>▶ Play with sound</button>
+          <p class="kbd-hint" id="keys" aria-hidden="true" hidden>Press <kbd>Space</kbd> to play/pause · <kbd>Esc</kbd> to stop</p>
         </div>
       </div>
       <div class="terminal">
@@ -370,7 +391,8 @@ footer a{ color:var(--ink-dim); }
   var hero = document.getElementById("hero"), says = document.getElementById("says");
   var term = document.getElementById("term"), play = document.getElementById("play");
   var states = document.querySelectorAll(".state[data-state]"), timer = null, seen = null;
-  var ctx = null, clips = null, music = null, sound = false, out = null, level = .8, before = .8, playing = 0;
+  var ctx = null, clips = null, music = null, sound = false, out = null, level = .8, before = .8, playing = 0, bus = null, paused = null, next = null, due = 0;
+  var logo = document.querySelector(".logo-mark");
   var YOU = '❯ claude "add a login page"', WRITE = "● Writing login.html, login.js";
   // What the terminal shows in each state. The last line is what the bulb reacts to.
   var LINES = {
@@ -389,6 +411,7 @@ footer a{ color:var(--ink-dim); }
     ["working", "You answer, and it carries on. Blue again.", [YOU, WRITE, "✓ You said yes", "● Running the tests"], 3800, 6000],
     ["done", "Finished. Green: come back and read the result.", [YOU, WRITE, "✓ You said yes", LINES.done[2]], 0, 0]
   ];
+  var PAUSE = "❚❚ Pause";
   function show(state, text, lines){
     states.forEach(function(o){
       var on = o.dataset.state === state;
@@ -434,27 +457,35 @@ footer a{ color:var(--ink-dim); }
       if (!sound || !c[state]) return;
       var src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = c[state];
-      src.connect(gain); gain.connect(out);
+      src.connect(gain); gain.connect(bus);
       if (state === "working"){
         gain.gain.setValueAtTime(0, ctx.currentTime);
         gain.gain.linearRampToValueAtTime(1, ctx.currentTime + .5);
         music = { src: src, gain: gain };
       }
       src.start();
-      var logo = document.querySelector(".logo-mark");
       playing++; logo.classList.add("live");
       src.onended = function(){ if (!--playing) logo.classList.remove("live"); };
     });
   }
+  function wait(ms){ due = Date.now() + ms; timer = setTimeout(next, ms); }
   function stop(){ clearTimeout(timer); timer = null; play.textContent = "▶ Play with sound"; says.setAttribute("aria-live", "polite"); }
   function step(i){
     var s = STORY[i], ms = s[sound ? 4 : 3];
     show(s[0], s[1], s[2]);
     hear(s[0]);
-    if (ms) timer = setTimeout(function(){ step(i + 1); }, ms); else stop();
+    next = function(){ step(i + 1); };
+    if (ms) wait(ms); else stop();
   }
-  function start(){ says.setAttribute("aria-live", "off"); if (sound) play.textContent = "■ Stop"; step(0); }
-  function quiet(){ sound = false; hush(); stop(); }
+  function start(){ says.setAttribute("aria-live", "off"); if (sound) play.textContent = PAUSE; step(0); }
+  // Pausing stops the audio clock too, so the music and the story go on from the same place.
+  function pause(){ paused = Math.max(due - Date.now(), 0); clearTimeout(timer); ctx.suspend(); logo.classList.remove("live"); play.textContent = "▶ Resume"; }
+  function resume(){ var left = paused; paused = null; ctx.resume(); if (playing) logo.classList.add("live"); play.textContent = PAUSE; wait(left); }
+  function quiet(){
+    sound = false; play.disabled = false; hush(); stop();
+    // What was held by a pause must not be heard when the audio clock runs again.
+    if (paused !== null){ paused = null; bus.disconnect(); bus = null; }
+  }
   states.forEach(function(b){
     b.addEventListener("click", function(){ if (seen) seen.disconnect(); quiet(); show(b.dataset.state, "", LINES[b.dataset.state]); });
   });
@@ -470,18 +501,34 @@ footer a{ color:var(--ink-dim); }
   }
   slider.addEventListener("input", function(){ volume(slider.value / 100); });
   mute.addEventListener("click", function(){ if (level) before = level; volume(level ? 0 : before); });
-  play.hidden = false;
+  play.hidden = document.getElementById("keys").hidden = false;
   play.addEventListener("click", function(){
     if (seen) seen.disconnect();
-    if (sound && timer) return quiet();
+    if (paused !== null) return resume();
+    if (sound && timer) return pause();
     quiet();
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return start();
     if (!ctx){ ctx = new Ctx(); out = ctx.createGain(); out.gain.value = level; out.connect(ctx.destination); }
+    if (!bus){ bus = ctx.createGain(); bus.connect(out); }
     ctx.resume();
     play.disabled = true;
     // No clips, no sound: the story still plays.
-    load().then(function(){ sound = true; }, function(){}).then(function(){ play.disabled = false; start(); });
+    load().then(function(){ return true; }, function(){ return false; }).then(function(ok){
+      if (!play.disabled) return; // stopped while loading
+      play.disabled = false; sound = ok; start();
+    });
+  });
+  // Space and Esc, as on the main page, but only while the button is in view: elsewhere Space scrolls.
+  // A focused control keeps its own Space.
+  addEventListener("keydown", function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.key === "Escape"){ if (seen) seen.disconnect(); return quiet(); }
+    if (e.code !== "Space" || e.target.closest("button, input, summary")) return;
+    var box = play.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight) return;
+    e.preventDefault();
+    if (!e.repeat) play.click();
   });
   // Plays once by itself, silently (browsers block sound nobody asked for), when it comes into view, unless the visitor asked for less motion.
   if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches){
