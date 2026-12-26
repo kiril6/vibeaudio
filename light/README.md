@@ -14,9 +14,17 @@ Shows what your AI coding agents are doing on a smart bulb: a colour per state (
 
 ## Install
 
+The light needs VibeAudio, which tells it what your agents are doing. New here? Install both and connect your agents:
+
 ```bash
 npm i -g vibeaudio vibeaudio-light
 vibe --install-hooks
+```
+
+Already use VibeAudio with your agents? Add only the light:
+
+```bash
+npm i -g vibeaudio-light
 ```
 
 For a version that is not on npm, install from a checkout of the repository, in `light/`: `npm pack`, then `npm i -g ./vibeaudio-light-0.1.0.tgz`. Not `npm link` or `npm i -g .`: they link to the checkout, from where Node does not find a globally installed Bluetooth or HomeKit module.
