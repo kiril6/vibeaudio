@@ -472,7 +472,7 @@ footer a{ color:var(--ink-dim); }
       <a href="#chimes">Chimes</a>
       <a href="light/">Light</a>
       <a href="#get-started">Get Started</a>
-      <a id="nav-release" href="https://github.com/kiril6/vibeaudio/releases">What's new</a>
+      <a id="nav-release" href="https://github.com/kiril6/vibeaudio/releases">Release notes</a>
     </div>
     <div class="vol-control" title="Adjust preview volume">
       <button class="vol-btn" id="vol-mute-btn" data-level="2" aria-label="Mute or unmute preview audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="w2" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="wx" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -1316,7 +1316,7 @@ fetch("https://registry.npmjs.org/vibeaudio/latest")
     document.getElementById("npm-chip").hidden = false;
     var rel = document.getElementById("release-link");
     rel.href = "https://github.com/kiril6/vibeaudio/releases/tag/v" + version;
-    rel.textContent = "What's new in v" + version;
+    rel.textContent = "Release notes (v" + version + ")";
     document.getElementById("nav-release").href = rel.href;
   })
   .catch(() => {});
