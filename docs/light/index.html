@@ -57,6 +57,12 @@ a:hover{ text-decoration-color:var(--cyan); }
 ::selection{ background:var(--pink); color:#07050d; }
 :focus-visible{ outline:2px solid var(--cyan); outline-offset:3px; }
 code{ font-family:var(--mono); color:var(--ink); }
+/* The main page's scan lines, over everything. */
+body::after{
+  content:"";
+  position:fixed; inset:0; z-index:40; pointer-events:none; opacity:.5; mix-blend-mode:overlay;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0px, rgba(0,0,0,.35) 1px, transparent 1px, transparent 3px);
+}
 .wrap{ max-width:1080px; margin:0 auto; padding:0 28px; }
 section{ padding:80px 0; border-top:1px solid var(--line); scroll-margin-top:64px; }
 section h2{ font-size:28px; text-wrap:balance; }
@@ -94,7 +100,7 @@ section h2{ font-size:28px; text-wrap:balance; }
 .btn:active{ transform:translateY(0); }
 .btn-primary{ background:var(--pink); color:#1a0410; border-color:var(--pink); box-shadow:0 0 24px rgba(255,46,151,.45); }
 .btn-primary:hover{ background:#ff57ab; box-shadow:0 0 38px rgba(255,46,151,.8); }
-.topnav .btn{ padding:8px 16px; font-size:12px; flex:none; }
+.topnav .btn{ padding:8px 16px; font-size:12px; flex:none; text-decoration:none; }
 @media (max-width:1040px){ .topnav-inner{ gap:18px; } .topnav-links{ gap:18px; } .vol-control .vol-val{ display:none; } }
 @media (max-width:940px){ .topnav-links{ display:none; } }
 @media (max-width:600px){ .topnav-inner{ gap:14px; } }
