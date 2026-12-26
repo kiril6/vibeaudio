@@ -82,7 +82,7 @@ section h2{ font-size:28px; text-wrap:balance; }
 .topnav-gh{ display:flex; }
 .topnav-gh svg{ width:18px; height:18px; fill:var(--ink-dim); }
 .topnav-gh:hover svg{ fill:var(--cyan); }
-@media (max-width:860px){ .topnav-links{ display:none; } }
+@media (max-width:980px){ .topnav-links{ display:none; } }
 
 .vol-control{ display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-dim); background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:20px; padding:4px 10px; }
 .vol-btn{ background:none; border:none; color:var(--cyan); cursor:pointer; padding:0; line-height:0; display:flex; align-items:center; transition:filter .2s; }
@@ -103,8 +103,10 @@ section h2{ font-size:28px; text-wrap:balance; }
 .star-btn svg{ width:16px; height:16px; fill:currentColor; }
 @media (max-width:520px){ .star-btn span{ display:none; } }
 
-.shield-badges{ display:flex; flex-wrap:wrap; gap:8px; min-height:30px; margin-bottom:34px; }
-@media (max-width:520px){ .shield-badges .chip-static{ display:none; } .shield-badges{ margin-bottom:22px; } }
+/* A row of its own over both columns: the npm labels arrive late, and must not wrap and push the hero down. */
+.shield-badges{ position:relative; display:flex; flex-wrap:wrap; gap:8px; min-height:94px; padding-top:64px; margin-bottom:34px; }
+@media (max-width:860px){ .shield-badges{ min-height:78px; padding-top:48px; } }
+@media (max-width:760px){ .shield-badges .chip-static{ display:none; } .shield-badges{ margin-bottom:22px; } }
 .chip{
   --chip:var(--cyan);
   display:inline-flex; align-items:stretch; overflow:hidden;
@@ -121,7 +123,7 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 /* The bulb: one colour drives the glass, the glow and the wash behind the hero. */
 .hero{ --c:#FF7A00; --on:1; position:relative; overflow:hidden; }
 .hero::before{ content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle 620px at 74% 42%, var(--c), transparent 72%); opacity:calc(.3 * var(--on)); transition:opacity .5s; }
-.hero-grid{ position:relative; display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding-top:76px; padding-bottom:84px; }
+.hero-grid{ position:relative; display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding-bottom:84px; }
 .hero h1{ font-size:clamp(30px,4.2vw,46px); line-height:1.1; text-wrap:balance; }
 .hero .sub{ color:var(--ink-dim); font-size:16px; max-width:48ch; margin:22px 0 30px; }
 .hero .have{ font-size:13.5px; margin:16px 0 8px; }
@@ -150,7 +152,7 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 .dot{ width:11px; height:11px; border-radius:50%; background:var(--s); flex:none; }
 .dot.off{ background:none; border:1px solid var(--ink-faint); }
 .says{ color:var(--ink); min-height:4.8em; max-width:36ch; }
-@media (max-width:860px){ .hero-grid{ grid-template-columns:1fr; padding-top:48px; gap:44px; } .hero::before{ background:radial-gradient(circle 460px at 50% 72%, var(--c), transparent 72%); } }
+@media (max-width:860px){ .hero-grid{ grid-template-columns:1fr; gap:44px; } .hero::before{ background:radial-gradient(circle 460px at 50% 72%, var(--c), transparent 72%); } }
 
 .code-copy{ display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:460px; background:var(--bg-raised); border:1px solid var(--line); border-radius:6px; padding:8px 8px 8px 16px; font-size:13px; }
 .code-copy code{ overflow-wrap:anywhere; }
@@ -204,6 +206,7 @@ footer a{ color:var(--ink-dim); }
     <div class="topnav-links">
       <a href="#colours">Colours</a>
       <a href="#set-up">Set up</a>
+      <a href="#commands">Commands</a>
       <a href="#questions">Questions</a>
       <a href="../">Music</a>
     </div>
@@ -213,7 +216,7 @@ footer a{ color:var(--ink-dim); }
       <span class="vol-val" id="vol-val">80%</span>
     </div>
     <a class="star-btn" href="https://github.com/kiril6/vibeaudio" aria-label="Star VibeAudio on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span>Star</span></a>
-    <a class="topnav-gh" href="https://github.com/kiril6/vibeaudio" aria-label="GitHub">
+    <a class="topnav-gh" href="https://github.com/kiril6/vibeaudio/tree/main/light" aria-label="VibeAudio Light on GitHub">
       <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
     </a>
   </div>
@@ -221,15 +224,15 @@ footer a{ color:var(--ink-dim); }
 
 <main>
 <div class="hero pulse" id="hero">
+  <div class="wrap shield-badges">
+    <a class="chip" id="npm-chip" hidden style="--chip:var(--pink)" href="https://www.npmjs.com/package/vibeaudio-light"><span class="chip-k">npm</span><span class="chip-v" id="npm-version"></span></a>
+    <a class="chip" id="dl-chip" hidden style="--chip:var(--cyan)" href="https://npm-stat.com/charts.html?package=vibeaudio-light"><span class="chip-k">downloads</span><span class="chip-v" id="dl-count"></span></a>
+    <span class="chip chip-static" style="--chip:var(--c-8bit)"><span class="chip-k">license</span><span class="chip-v">MIT</span></span>
+    <span class="chip chip-static" style="--chip:var(--cyan)"><span class="chip-k">node</span><span class="chip-v">&ge;18</span></span>
+    <span class="chip chip-static" style="--chip:var(--amber)"><span class="chip-k">tested on</span><span class="chip-v">macOS</span></span>
+  </div>
   <div class="wrap hero-grid">
     <div>
-      <div class="shield-badges">
-        <a class="chip" id="npm-chip" hidden style="--chip:var(--pink)" href="https://www.npmjs.com/package/vibeaudio-light"><span class="chip-k">npm</span><span class="chip-v" id="npm-version"></span></a>
-        <a class="chip" id="dl-chip" hidden style="--chip:var(--cyan)" href="https://npm-stat.com/charts.html?package=vibeaudio-light"><span class="chip-k">downloads</span><span class="chip-v" id="dl-count"></span></a>
-        <span class="chip chip-static" style="--chip:var(--c-8bit)"><span class="chip-k">license</span><span class="chip-v">MIT</span></span>
-        <span class="chip chip-static" style="--chip:var(--cyan)"><span class="chip-k">node</span><span class="chip-v">&ge;18</span></span>
-        <span class="chip chip-static" style="--chip:var(--amber)"><span class="chip-k">tested on</span><span class="chip-v">macOS</span></span>
-      </div>
       <h1>A smart light that shows which agent needs you.</h1>
       <p class="sub">VibeAudio Light sets a smart bulb to what your AI coding agents are doing. Look up from your phone or across the room, and you know if it is your turn.</p>
       <p class="have">New here? The light needs VibeAudio, so install both:</p>
@@ -319,6 +322,28 @@ footer a{ color:var(--ink-dim); }
   </div>
 </section>
 
+<section id="commands">
+  <div class="wrap">
+    <h2>Commands</h2>
+    <p class="lead">Set up once and you can forget it. These are for the days you want something else, and they reach a running light at once.</p>
+    <table class="shows cmds">
+      <thead><tr><th scope="col">Run</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>vibeaudio-light brightness 30</code></td><td>Dim it. Any number from 1 to 100</td></tr>
+        <tr><td><code>vibeaudio-light off</code></td><td>Keep it dark, also after a restart</td></tr>
+        <tr><td><code>vibeaudio-light on</code></td><td>Follow your agents again</td></tr>
+        <tr><td><code>vibeaudio-light test</code></td><td>Show every colour in turn</td></tr>
+        <tr><td><code>vibeaudio-light status</code></td><td>What is set, and what it shows now</td></tr>
+        <tr><td><code>vibeaudio-light start</code></td><td>Run it in this terminal, if you did not choose start at login</td></tr>
+        <tr><td><code>vibeaudio-light login off</code></td><td>Stop it, and no longer start it at login (Mac)</td></tr>
+        <tr><td><code>vibeaudio-light</code></td><td>The menu, with all of this in it</td></tr>
+      </tbody>
+    </table>
+    <p class="lead"><a href="https://github.com/kiril6/vibeaudio/blob/main/light/README.md#control-it-while-it-runs">Every command and option is in the light's README</a>, or run <code>vibeaudio-light help</code>.</p>
+    <p class="note">In Claude Code, the <a href="https://github.com/kiril6/vibeaudio#vibeaudio-instant-controls-and-a-pane-claude-code-mod">/vibeaudio mod</a> does it from the prompt: <code>/vibeaudio light 60</code>, <code>on</code>, <code>off</code> or <code>test</code>.</p>
+  </div>
+</section>
+
 <section id="questions">
   <div class="wrap">
     <h2>Questions</h2>
@@ -327,7 +352,6 @@ footer a{ color:var(--ink-dim); }
       <details><summary>Do I need a hub or a server?</summary><p>Not for a Nanoleaf Essentials bulb: your computer talks to it directly over Bluetooth, so it has to be in range. Some other lights need their own bridge or app.</p></details>
       <details><summary>Can it be the only lamp in the room?</summary><p>Better not. The bulb goes off when no agent is running, so use it as a status light on your desk or shelf.</p></details>
       <details><summary>Which agents does it follow?</summary><p>Every agent VibeAudio connects to, including Claude Code, Codex, Cursor, Gemini CLI and Copilot. Not every agent reports every state: some never say that they wait for you or that a command failed.</p></details>
-      <details><summary>How do I dim it or switch it off for a while?</summary><p><code>vibeaudio-light brightness 30</code> dims it. <code>vibeaudio-light off</code> keeps it dark until <code>vibeaudio-light on</code>.</p></details>
       <details><summary>How do I remove it?</summary><p>Run <code>vibeaudio-light login off</code>, then <code>npm rm -g vibeaudio-light</code>. VibeAudio itself keeps working.</p></details>
     </div>
   </div>
@@ -337,7 +361,7 @@ footer a{ color:var(--ink-dim); }
 <footer>
   <div class="wrap">
     <span>An optional add-on for <a href="../">VibeAudio</a>. Not affiliated with any light maker.</span>
-    <span><a href="https://www.npmjs.com/package/vibeaudio-light">npm</a> · <a href="https://github.com/kiril6/vibeaudio/tree/main/light">Source</a> · MIT © 2026</span>
+    <span><a href="https://www.npmjs.com/package/vibeaudio-light">npm</a> · <a href="https://github.com/kiril6/vibeaudio/tree/main/light">GitHub</a> · <a href="https://github.com/kiril6/vibeaudio/blob/main/light/CHANGELOG.md">What's new<span id="release-version"></span></a> · MIT © 2026</span>
   </div>
 </footer>
 
@@ -496,6 +520,7 @@ fetch("https://registry.npmjs.org/vibeaudio-light/latest")
   .then(({ version }) => {
     if (!version) return;
     document.getElementById("npm-version").textContent = "v" + version;
+    document.getElementById("release-version").textContent = " in v" + version;
     document.getElementById("npm-chip").hidden = false;
   })
   .catch(() => {});
