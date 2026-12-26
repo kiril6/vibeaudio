@@ -9,7 +9,7 @@ name: publish-light
 #
 # npm trusts this workflow directly (trusted publishing), as it does
 # publish.yml. npm only allows that for a package that exists, so the first
-# version is published by hand; the steps are in CLAUDE.md.
+# version was published by hand; CLAUDE.md has the setup this workflow needs.
 on:
   workflow_dispatch:
 
