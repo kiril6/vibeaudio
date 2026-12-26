@@ -141,6 +141,7 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 .hero::before{ content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle 620px at 74% 42%, var(--c), transparent 72%); opacity:calc(.3 * var(--on)); transition:opacity .5s; }
 .hero-grid{ position:relative; display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding-bottom:84px; }
 .hero h1{ font-size:clamp(30px,4.2vw,46px); line-height:1.1; text-wrap:balance; }
+.hero h1 em{ font-style:normal; color:var(--amber); text-shadow:0 0 14px rgba(255,180,84,.75), 0 0 34px rgba(255,180,84,.4); }
 .hero .sub{ color:var(--ink-dim); font-size:16px; max-width:48ch; margin:22px 0 30px; }
 .hero .have{ font-size:13.5px; margin:16px 0 8px; }
 .hero .fine{ color:var(--ink-faint); font-size:12.5px; margin-top:14px; max-width:52ch; }
@@ -168,7 +169,8 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
 .dot{ width:11px; height:11px; border-radius:50%; background:var(--s); flex:none; }
 .dot.off{ background:none; border:1px solid var(--ink-faint); }
 /* No keyboard on a phone, so no hint there. */
-.kbd-hint{ text-wrap:balance; font-size:11.5px; line-height:1.9; color:var(--ink-faint); margin-top:10px; }
+.kbd-hint span{ white-space:nowrap; }
+.kbd-hint{ font-size:11.5px; line-height:1.9; color:var(--ink-faint); margin-top:10px; }
 @media (hover:none){ .kbd-hint{ display:none; } }
 kbd{ background:var(--bg-raised); border:1px solid var(--line); border-radius:3px; padding:1px 5px; font-size:10.5px; font-family:var(--mono); color:var(--ink-dim); box-shadow:0 1px 0 var(--line); }
 .says{ color:var(--ink); min-height:4.8em; max-width:36ch; }
@@ -253,7 +255,7 @@ footer a{ color:var(--ink-dim); }
   </div>
   <div class="wrap hero-grid">
     <div>
-      <h1>A smart light that shows which agent needs you.</h1>
+      <h1>A smart <em>light</em> that shows which agent needs you.</h1>
       <p class="sub">VibeAudio Light sets a smart bulb to what your AI coding agents are doing. Look up from your phone or across the room, and you know if it is your turn.</p>
       <p class="have">New here? The light needs VibeAudio, so install both:</p>
       <div class="code-copy"><code>npm i -g vibeaudio vibeaudio-light</code><button class="copy-btn" data-copy="npm i -g vibeaudio vibeaudio-light">Copy</button></div>
@@ -273,7 +275,7 @@ footer a{ color:var(--ink-dim); }
         <div>
           <p class="says" id="says" aria-live="polite">An agent needs you. After a minute it starts to pulse.</p>
           <button class="state play" id="play" hidden>▶ Play with sound</button>
-          <p class="kbd-hint" id="keys" aria-hidden="true" hidden>Press <kbd>Space</kbd> to play/pause · <kbd>Esc</kbd> to stop</p>
+          <p class="kbd-hint" id="keys" aria-hidden="true" hidden><span>Press <kbd>Space</kbd> to play/pause ·</span> <span><kbd>Esc</kbd> to stop</span></p>
         </div>
       </div>
       <div class="terminal">
