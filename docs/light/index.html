@@ -432,6 +432,7 @@ footer a{ color:var(--ink-dim); }
       <details><summary>Which agents does it follow?</summary><p>Every agent VibeAudio connects to, including Claude Code, Codex, Cursor, Gemini CLI and Copilot. Not every agent reports every state: some never say that they wait for you or that a command failed.</p></details>
       <details><summary>How do I remove it?</summary><p>Run <code>vibeaudio-light login off</code>, then <code>npm rm -g vibeaudio-light</code>. VibeAudio itself keeps working.</p></details>
     </div>
+    <p class="note">Questions and ideas → <a href="https://github.com/kiril6/vibeaudio/discussions">Discussions</a>. Bugs → <a href="https://github.com/kiril6/vibeaudio/issues/new/choose">Issues</a>.</p>
   </div>
 </section>
 </main>
@@ -439,7 +440,7 @@ footer a{ color:var(--ink-dim); }
 <footer>
   <div class="wrap">
     <span>An optional add-on for <a href="../">VibeAudio</a>. Not affiliated with any light maker.</span>
-    <span><a href="https://www.npmjs.com/package/vibeaudio-light">npm</a> · <a href="https://github.com/kiril6/vibeaudio/tree/main/light">GitHub</a> · <a href="https://github.com/kiril6/vibeaudio/blob/main/light/CHANGELOG.md">What's new<span id="release-version"></span></a> · MIT © 2026</span>
+    <span><a href="https://github.com/kiril6/vibeaudio/tree/main/light">GitHub</a> · <a href="https://www.npmjs.com/package/vibeaudio-light">npm</a> · <a href="https://github.com/kiril6/vibeaudio/blob/main/light/CHANGELOG.md">Release notes<span id="release-version"></span></a> · MIT © 2026</span>
   </div>
 </footer>
 
@@ -637,7 +638,7 @@ fetch("https://registry.npmjs.org/vibeaudio-light/latest")
   .then(({ version }) => {
     if (!version) return;
     document.getElementById("npm-version").textContent = "v" + version;
-    document.getElementById("release-version").textContent = " in v" + version;
+    document.getElementById("release-version").textContent = " (v" + version + ")";
     document.getElementById("npm-chip").hidden = false;
   })
   .catch(() => {});
