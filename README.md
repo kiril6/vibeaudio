@@ -1150,9 +1150,15 @@ Apart from those two, the three commands above remove everything VibeAudio write
 
 ---
 
+## 💬 Feedback
+
+Questions and ideas → [Discussions](https://github.com/kiril6/vibeaudio/discussions). Bugs → [Issues](https://github.com/kiril6/vibeaudio/issues/new/choose).
+
+---
+
 ## 🤝 Contributing
 
-Contributions welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md) for the ground rules (zero runtime dependencies, no build step, pure synth modules) and the dev loop. Found a bug? [Open an issue](https://github.com/kiril6/vibeaudio/issues/new) with your **OS**, **Node version**, and which audio player you have installed.
+Contributions welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md) for the ground rules (zero runtime dependencies, no build step, pure synth modules) and the dev loop. Found a bug? [Open an issue](https://github.com/kiril6/vibeaudio/issues/new/choose) with your **OS**, **Node version**, and which audio player you have installed.
 
 Working on it locally:
 

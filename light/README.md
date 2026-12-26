@@ -16,6 +16,8 @@ Shows what your AI coding agents are doing on a smart bulb: a colour per state (
 
 **Your light is not listed? [Tell us which one should come next](https://github.com/kiril6/vibeaudio/issues/151).**
 
+Questions and ideas → [Discussions](https://github.com/kiril6/vibeaudio/discussions). Bugs → [Issues](https://github.com/kiril6/vibeaudio/issues/new/choose).
+
 ## Install
 
 The light needs VibeAudio, which tells it what your agents are doing. New here? Install both and connect your agents:
