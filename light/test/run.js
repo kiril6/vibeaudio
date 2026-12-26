@@ -18,6 +18,10 @@ const slowDriver = (ms) => {
 };
 
 (async () => {
+  // The site's "What's new" shows npm's version and links to the changelog, so every version needs its entry.
+  const changelog = require("fs").readFileSync(require("path").join(__dirname, "../CHANGELOG.md"), "utf8");
+  assert.ok(changelog.includes(`\n## ${require("../package.json").version} (`), "CHANGELOG.md has no entry for this version");
+
   // mapEvent
   assert.strictEqual(mapEvent({ event: "state", status: "waiting" }), "waiting");
   assert.strictEqual(mapEvent({ event: "announced", status: "idle" }), null);

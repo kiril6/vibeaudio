@@ -2,6 +2,10 @@
 
 Shows what your AI coding agents are doing on a smart bulb: a colour per state (`idle`, `working`, `waiting`, `stuck`, `done`, `failed`), so you can see which agent needs you without sound. A companion to [vibeaudio](https://github.com/kiril6/vibeaudio#readme): it follows `vibe --events`, so you only need `vibe --install-hooks`.
 
+**[See it in colour on the VibeAudio Light page](https://kiril6.github.io/vibeaudio/light/)**
+
+[![Five bulbs: working is blue, needs you is orange, stuck is red, finished is green, failed is violet](https://kiril6.github.io/vibeaudio/light/states.png)](https://kiril6.github.io/vibeaudio/light/)
+
 **Status: one driver has run on a bulb: `nanoleaf-ble`, on one Nanoleaf Essentials A19 (NL45).** `shortcuts` is written; every other driver below is **experimental** and has not run on a device. Checked without a bulb: `matter` against a real `matter-server`, `homekit-switch` against real `hap-nodejs` (publish, update, unpublish; not paired), `govee` over real local UDP. `nanoleaf`, `hue` and `ble` were tested against fakes only, and their request formats are from memory and the cited projects' docs, not a device. This README records bulb, OS, Node and latency per driver once someone has run it.
 
 | Driver | Bulb | Computer | Measured |
@@ -10,9 +14,17 @@ Shows what your AI coding agents are doing on a smart bulb: a colour per state (
 
 ## Install
 
+The light needs VibeAudio, which tells it what your agents are doing. New here? Install both and connect your agents:
+
 ```bash
 npm i -g vibeaudio vibeaudio-light
 vibe --install-hooks
+```
+
+Already use VibeAudio with your agents? Add only the light:
+
+```bash
+npm i -g vibeaudio-light
 ```
 
 For a version that is not on npm, install from a checkout of the repository, in `light/`: `npm pack`, then `npm i -g ./vibeaudio-light-0.1.0.tgz`. Not `npm link` or `npm i -g .`: they link to the checkout, from where Node does not find a globally installed Bluetooth or HomeKit module.

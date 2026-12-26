@@ -5,7 +5,7 @@
   "bin": { "vibeaudio-light": "bin/vibeaudio-light.js" },
   "scripts": { "test": "node test/run.js" },
   "engines": { "node": ">=18.0.0" },
-  "files": ["bin/", "src/", "README.md", "LICENSE"],
+  "files": ["bin/", "src/", "README.md", "CHANGELOG.md", "LICENSE"],
   "author": "Kiril Delovski",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/kiril6/vibeaudio.git", "directory": "light" },
