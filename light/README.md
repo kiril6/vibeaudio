@@ -12,7 +12,9 @@ Shows what your AI coding agents are doing on a smart bulb: a colour per state (
 |---|---|---|---|
 | `nanoleaf-ble` | Nanoleaf Essentials A19, NL45, firmware 3.0.2 | macOS 27.2.1, Node 24.19, `@stoprocent/noble` 2.8.0, about -55 dBm | 0.1-0.2 s a change while a turn runs; about 3.1 s for the first colour after `idle`; 3-4 s for the first one after `start`, up to about 13 s when the bulb is heard late |
 
-**Have another light? Testers wanted:** [Philips Hue](https://github.com/kiril6/vibeaudio/issues/142), [Govee](https://github.com/kiril6/vibeaudio/issues/143), [Nanoleaf Wi-Fi panels](https://github.com/kiril6/vibeaudio/issues/144), [Bluetooth LED strips and bulbs](https://github.com/kiril6/vibeaudio/issues/145), [Matter bulbs](https://github.com/kiril6/vibeaudio/issues/146), [other Nanoleaf Essentials bulbs, Linux or Windows](https://github.com/kiril6/vibeaudio/issues/147), [anything in Apple Home](https://github.com/kiril6/vibeaudio/issues/148), [Home Assistant, which reaches Zigbee and others](https://github.com/kiril6/vibeaudio/issues/150). Yours is not here? [Name it](https://github.com/kiril6/vibeaudio/issues/151). Each tester issue has the steps and what to report. No code needed.
+**Have another light? Testers wanted:** [Philips Hue](https://github.com/kiril6/vibeaudio/issues/142), [Govee](https://github.com/kiril6/vibeaudio/issues/143), [Nanoleaf Wi-Fi panels](https://github.com/kiril6/vibeaudio/issues/144), [Bluetooth LED strips and bulbs](https://github.com/kiril6/vibeaudio/issues/145), [Matter bulbs](https://github.com/kiril6/vibeaudio/issues/146), [other Nanoleaf Essentials bulbs, Linux or Windows](https://github.com/kiril6/vibeaudio/issues/147), [anything in Apple Home](https://github.com/kiril6/vibeaudio/issues/148), [Home Assistant, which reaches Zigbee and others](https://github.com/kiril6/vibeaudio/issues/150). Each issue has the steps and what to report. No code needed.
+
+**Your light is not listed? [Tell us which one should come next](https://github.com/kiril6/vibeaudio/issues/151).**
 
 ## Install
 
