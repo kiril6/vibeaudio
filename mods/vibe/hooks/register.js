@@ -1,7 +1,8 @@
 // VibeAudio controls for Claude Code. This mod never writes VibeAudio's
 // settings itself: every change is the `vibe` CLI run with an argument list,
 // so it cannot drift from the CLI. It reads ~/.vibeaudio/config.json and
-// ~/.vibeaudio/muted (two small files the CLI owns) only to draw what is set.
+// ~/.vibeaudio/muted (two small files the CLI owns) only to draw what is set, and
+// the running light's light-status.json to draw the bulb's mark.
 //
 // Validation rules shape this file: `$` is passed only to top-level
 // functions, event names are literals, and nothing is imported.
@@ -22,6 +23,8 @@ let cardFile = null
 let cardIsPng = false
 // The optional band above the prompt: off until asked, remembered in $.store.
 let strip = false
+// The band collapsed to one short row, remembered in $.store.
+let mini = false
 let others = []
 let why = '' // `vibe --why`: the CLI's one-line answer to why it is playing or silent
 let stuck = false // this session is `stuck` in `vibe --state` (failing tool calls); read with the band on
@@ -65,6 +68,12 @@ let updating = false
 // `vibeaudio-light status --json`, the optional smart bulb: null hides its card.
 let light = null
 const LIGHT_HELP = 'Usage: /vibeaudio light <1-100>|on|off|test'
+// The band's bulb mark, from the file a running `vibeaudio-light start` rewrites on
+// every change: read, not spawned, so it can follow the bulb each second. null = none.
+let bulb = null
+const BULB_MS = 1000
+const BULB_STALE_MS = 30000 // `start` reports at least every 10 s
+
 // Colours as in light/src/colors.js (a root test checks them).
 const LIGHTS = {
   idle: { text: 'off \u00b7 nothing running' },
@@ -147,7 +156,7 @@ async function refresh($) {
   }
   await readStats($)
   await readTheme($)
-  if (strip || (await paneUp($))) await readWhy($)
+  if ((strip && !mini) || (await paneUp($))) await readWhy($)
   if (usageOn) {
     try { takeUsage(await $.session.usage()) } catch (err) { usage = null }
   }
@@ -342,7 +351,7 @@ async function paneUp($) {
 async function pollOthers($) {
   if (light && (await paneUp($))) await readLight($)
   if (!strip) return
-  await readWhy($)
+  if (!mini) await readWhy($)
   const r = await vibe($, ['--state'], 5000)
   let next = []
   let mineStuck = false
@@ -408,6 +417,35 @@ async function setUsage($, on) {
   return say($, on ? 'Usage on the band' : 'Usage off the band')
 }
 
+async function readBulb($) {
+  if (!strip) return
+  let next = null
+  try {
+    const s = JSON.parse(await $.fs.read((await home($)) + '/.vibeaudio/light-status.json'))
+    if (Math.abs(Date.now() - s.at) <= BULB_STALE_MS) next = { shown: s.shown, on: s.on !== false, error: Boolean(s.error) }
+  } catch (err) {
+    // no light, or its `start` is not running
+  }
+  if (JSON.stringify(next) === JSON.stringify(bulb)) return
+  bulb = next
+  $.ui.invalidate('ui.render')
+}
+
+// A dot in the bulb's colour; hollow while it is dark.
+function bulbMark() {
+  if (!bulb) return null
+  if (bulb.on && bulb.error) return { mark: '\u26a0', text: 'light unreachable', color: 'warning' }
+  const color = bulb.on && Object.hasOwn(LIGHTS, bulb.shown) ? LIGHTS[bulb.shown].color : undefined
+  return { mark: color ? '\u25cf' : '\u25cb', text: 'light', color }
+}
+
+async function setMini($, on) {
+  mini = on
+  $.ui.invalidate('ui.render') // before any spawn, so the press feels instant
+  await $.store.set('mini', on)
+  if (!on) await readWhy($)
+}
+
 async function setStrip($, on) {
   strip = on
   await $.store.set('strip', on)
@@ -416,6 +454,7 @@ async function setStrip($, on) {
   await refresh($)
   $.ui.invalidate('ui.render')
   await pollOthers($)
+  await readBulb($)
   return say($, on ? 'Band on' : 'Band off')
 }
 
@@ -563,8 +602,8 @@ async function runLine($, line) {
       if (!(await draws($))) return say($, summary())
       await refresh($)
       await $.ui.open({ id: PANE, title: 'VibeAudio', focus: true, closeOnEscape: true })
-      // refresh() ran before the pane was up, so with the band off it skipped this.
-      if (!strip) await readWhy($)
+      // refresh() ran before the pane was up, so with the band off or collapsed it skipped this.
+      if (!strip || mini) await readWhy($)
       light = null
       await readLight($)
       await readVersions($)
@@ -657,13 +696,16 @@ export function register(on) {
       $.ui.log('vibeaudio-mod: ' + err.message)
     }
     strip = (await $.store.get('strip')) === true
+    mini = (await $.store.get('mini')) === true
   usageOn = (await $.store.get('usage')) === true
     await refresh($)
     await pollOthers($)
     $.clock.every(POLL_MS, () => pollOthers($))
+    await readBulb($)
+    $.clock.every(BULB_MS, () => readBulb($))
     ticks = (await $.session.surfaces()).includes('terminal')
     $.clock.every(FRAME_MS, () => {
-      if (ticks && strip && playing()) {
+      if (ticks && strip && !mini && playing()) {
         frame++
         $.ui.invalidate('ui.render')
       }
@@ -931,14 +973,25 @@ export function register(on) {
       const use = usageOn ? usageText() : null
       const useText = use ? [Text({ ...(use.hot ? { color: 'warning' } : { dimColor: true }), children: [use.text] })] : []
       const head = Text({ ...(muted ? { color: 'warning' } : live ? { color: INK.genre[view.genre] || INK.pink } : { dimColor: true }), children: [line] })
-      if (e.props.maxRows < 4) {
-        rows.push(Box({ flexDirection: 'row', columnGap: 2, children: [head, ...useText, ...buttons] }))
+      const toggle = Button({ key: 'strip-collapse', label: mini ? '▾' : '▴', onPress: async () => { await setMini($, !mini) } })
+      const lit = bulbMark()
+      // The full band names it; the one-row layouts keep just the mark.
+      const lamp = (named) => (lit ? [Text({ ...(lit.color ? { color: lit.color } : { dimColor: true }), children: [lit.mark + (named ? ' ' + lit.text : lit.color === 'warning' ? ' light' : '')] })] : [])
+      // Content on the left, the collapse button in the top right corner.
+      const corner = (content) => Box({ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', columnGap: 2, children: [content, toggle] })
+      if (mini) {
+        // By position: mute, then the two volume buttons.
+        const keep = [buttons[0], buttons[3], buttons[4]]
+        rows.push(corner(Box({ flexDirection: 'row', columnGap: 2, children: [head, ...lamp(false), ...keep] })))
+      } else if (e.props.maxRows < 4) {
+        rows.push(corner(Box({ flexDirection: 'row', columnGap: 2, children: [head, ...lamp(false), ...useText, ...buttons] })))
       } else {
         const logo = e.surface === 'terminal'
           ? Text({ color: INK.pink, bold: true, children: [logoText(live)] })
           : Svg({ source: logoSvg(live), alt: 'VibeAudio' + (live ? ', music playing' : ''), width: 44, height: 38, isInteractive: live })
-        rows.push(Box({
+        rows.push(corner(Box({
           flexDirection: 'row',
+          flexGrow: 1,
           columnGap: 2,
           alignItems: 'center',
           children: [
@@ -951,6 +1004,7 @@ export function register(on) {
                 Box({ flexDirection: 'row', columnGap: 2, flexWrap: 'wrap', children: [
                   Box({ flexDirection: 'row', children: [Text({ bold: true, children: ['VIBE'] }), Text({ color: INK.pink, bold: true, children: ['AUDIO'] })] }),
                   head,
+                  ...lamp(true),
                   Box({ flexDirection: 'row', columnGap: 2, children: week.map((w) => Text({ dimColor: true, children: [w] })) }),
                 ] }),
                 Box({ flexDirection: 'row', columnGap: 2, flexWrap: 'wrap', children: buttons }),
@@ -959,7 +1013,7 @@ export function register(on) {
               ],
             }),
           ],
-        }))
+        })))
       }
     }
     return Box({ flexDirection: 'column', children: [...rows, await next(e)] })
