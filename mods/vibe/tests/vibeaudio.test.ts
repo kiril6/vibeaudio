@@ -18,7 +18,7 @@ const BAND = {
   props: { hasSurvey: false, isWorking: false, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
 } as const
 
-type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown; checks?: unknown[]; light?: Record<string, unknown> }
+type Setup = { files?: Record<string, string>; surfaces?: string[]; failRun?: boolean; strip?: boolean; mini?: boolean; state?: unknown; doctor?: string; cwd?: string; theme?: string; usage?: unknown; why?: string; versions?: unknown; checks?: unknown[]; light?: Record<string, unknown> }
 
 // Answers everything the mod asks Claude Code for, and records what it did.
 async function boot($: any, on: any, opts: Setup = {}) {
@@ -45,7 +45,7 @@ async function boot($: any, on: any, opts: Setup = {}) {
   on('ui.panes', () => ({ value: panes.map((p) => ({ ...p, title: p.id, isShown: true, isFocused: false, isPlaced: true })) }))
   const seen: any[] = []
   on('ui.render', ($: any, e: any) => { seen.push(e); return { type: 'Text', props: {}, children: ['drawn by Claude Code'] } })
-  const saved = new Map<string, unknown>([['strip', opts.strip === true]])
+  const saved = new Map<string, unknown>([['strip', opts.strip === true], ['mini', opts.mini === true]])
   on('store.get', ($: any, e: any) => ({ value: saved.get(e.key) }))
   on('store.set', ($: any, e: any) => { saved.set(e.key, e.value); return { value: undefined } })
   on('config.list', () => ({ value: opts.theme ? [{ key: 'theme', value: opts.theme }] : [] }))
@@ -211,6 +211,56 @@ test('the pane and the band say why, in the CLI\'s own words', async ($, on) => 
   const band = await $.ui.mount({ ...BAND })
   expect(await band.find({ type: 'Text', text: why })).toBeDefined()
   expect(s.ran).toEqual([]) // reading it is not a change
+})
+
+test('the band collapses to mute and volume, remembers it, and expands again', async ($, on) => {
+  const s = await boot($, on, { strip: true, why: 'playing', files: { '.vibeaudio/config.json': JSON.stringify({ volume: 40 }) } })
+  const ui = await $.ui.mount({ ...BAND })
+  await ui.press({ key: 'strip-collapse' })
+  expect(s.saved.get('mini')).toBe(true)
+  expect(await ui.find({ key: 'strip-genre' })).toBeUndefined()
+  expect(await ui.find({ key: 'strip-pane' })).toBeUndefined()
+  await ui.press({ key: 'strip-vol-up' })
+  expect(s.ran).toEqual([['vibe', '--volume', '50']])
+  await ui.press({ key: 'strip-collapse' })
+  expect(s.saved.get('mini')).toBe(false)
+  expect(await ui.find({ key: 'strip-genre' })).toBeDefined()
+})
+
+test('a collapsed band comes back collapsed, spawns no --why, and still shows a mute', async ($, on) => {
+  const s = await boot($, on, { strip: true, mini: true, why: 'playing', files: { '.vibeaudio/muted': JSON.stringify({ since: 'x', until: Date.now() + 10 * 60000 - 5000 }) } })
+  const ui = await $.ui.mount({ ...BAND })
+  await s.clock.advance(31000)
+  expect(await ui.find({ type: 'Text', text: /muted 10 min left/ })).toBeDefined()
+  expect(await ui.find({ key: 'strip-genre' })).toBeUndefined()
+  expect(s.whys.length).toBe(0)
+  await ui.press({ key: 'strip-collapse' })
+  expect(s.whys.length).toBe(1)
+})
+
+test('the band marks the bulb in its colour, full and collapsed, and not without a running light', async ($, on) => {
+  const report = (shown: string, at = Date.now()) => JSON.stringify({ pid: 1, at, shown, error: null, on: true })
+  const files: Record<string, string> = { '.vibeaudio/light-status.json': report('working') }
+  const s = await boot($, on, { strip: true, files })
+  const ui = await $.ui.mount({ ...BAND })
+  expect((await ui.find({ type: 'Text', text: '\u25cf light' }))?.props.color).toBe('#0096FF')
+  await ui.press({ key: 'strip-collapse' })
+  files['.vibeaudio/light-status.json'] = report('waiting')
+  await s.clock.advance(1100)
+  expect((await ui.find({ type: 'Text', text: '\u25cf' }))?.props.color).toBe('#FF7A00')
+  files['.vibeaudio/light-status.json'] = report('idle')
+  await s.clock.advance(1100)
+  expect(await ui.find({ type: 'Text', text: '\u25cb' })).toBeDefined()
+  files['.vibeaudio/light-status.json'] = JSON.stringify({ pid: 1, at: Date.now(), shown: 'working', error: 'x', on: true })
+  await s.clock.advance(1100)
+  expect(await ui.find({ type: 'Text', text: '\u26a0 light' })).toBeDefined()
+  files['.vibeaudio/light-status.json'] = JSON.stringify({ pid: 1, at: Date.now(), shown: 'working', error: null, on: false })
+  await s.clock.advance(1100)
+  expect(await ui.find({ type: 'Text', text: '\u25cb' })).toBeDefined()
+  files['.vibeaudio/light-status.json'] = report('working', Date.now() - 60000)
+  await s.clock.advance(1100)
+  expect(await ui.find({ type: 'Text', text: /\u25cf|\u25cb/ })).toBeUndefined()
+  expect(s.lit).toEqual([]) // nothing was spawned for it
 })
 
 test('the band comes back on its own in the next session', async ($, on) => {
