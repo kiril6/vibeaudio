@@ -237,7 +237,18 @@ kbd{ background:var(--bg-raised); border:1px solid var(--line); border-radius:3p
 .vframe.playing .vplay{ opacity:0; pointer-events:none; visibility:hidden; transition:opacity .35s, visibility 0s .35s; } .vframe.playing .vc{ opacity:0; }
 @media (max-width:600px){ .vplay-btn{ width:76px; height:76px; } .vplay-btn svg{ width:28px; height:28px; } .vplay-ring{ width:76px; height:76px; margin:-38px 0 0 -38px; } .vframe-bar em{ margin:0 auto; font-size:11px; } .vframe-bar .vt{ display:none; } }
 
+.ny-strip{ position:relative; z-index:31; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:8px 48px; min-height:60px; overflow:hidden; font-size:14px; text-align:center; color:#fff; background:linear-gradient(90deg,#14082b,#3a1150 50%,#101a44); border-bottom:1px solid var(--line); }
+.ny-strip[hidden]{ display:none; }
+.ny-strip canvas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.ny-strip span{ position:relative; text-shadow:0 0 8px #14082b,0 0 3px #14082b; }
+.ny-strip a{ display:inline-block; margin-left:24px; padding:7px 13px; border:1px solid #ffd98a; border-radius:20px; background:rgba(20,8,43,.6); color:#ffd98a; font-weight:700; text-decoration:none; text-shadow:none; white-space:nowrap; box-shadow:0 0 14px rgba(255,200,97,.35); transition:background .15s,color .15s,box-shadow .15s; }
+.ny-strip a:hover, .ny-strip a:focus-visible{ background:#ffd98a; color:#1a0b2b; box-shadow:0 0 20px rgba(255,200,97,.6); }
+.ny-strip button{ position:absolute; right:10px; top:50%; transform:translateY(-50%); width:36px; height:36px; padding:0; border-radius:50%; background:rgba(20,8,43,.6); border:1px solid rgba(255,255,255,.35); color:#fff; font-size:20px; line-height:1; cursor:pointer; transition:background .15s,color .15s,box-shadow .15s; }
+.ny-strip button::after{ content:""; position:absolute; inset:-5px; }
+.ny-strip button:hover, .ny-strip button:focus-visible{ background:#fff; color:#14082b; box-shadow:0 0 0 4px rgba(255,255,255,.25); }
+@media (max-width:480px){ .ny-strip{ font-size:12px; padding:8px 50px 8px 8px; } .ny-strip a{ margin-left:10px; padding:7px 9px; } .ny-strip button{ right:7px; } }
 .ny-link{ display:inline-block; padding:6px 0; }
+.ny-over .ny-only{ display:none; } /* newyear.js, from 15 February 2027 */
 .ny-film{ width:min(1100px,94vw); max-width:none; max-height:none; padding:0; border:1px solid var(--line); border-radius:14px; background:#0c0716; color:var(--ink); overflow:hidden; }
 .ny-film::backdrop{ background:rgba(4,2,9,.86); }
 .ny-film video{ display:block; width:100%; max-height:calc(94vh - 52px); aspect-ratio:16/9; background:#000; }
@@ -262,6 +273,9 @@ footer a{ color:var(--ink-dim); }
         async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
+
+<div class="ny-strip" id="ny-strip" hidden><canvas aria-hidden="true"></canvas><span>Happy New Year 2027 <a class="ny-open" href="../video/vibeaudio-newyear.mp4">▶ Watch the film</a></span><button type="button" aria-label="Hide this message">×</button></div>
+<script src="../newyear.js"></script>
 
 <nav class="topnav">
   <div class="wrap topnav-inner">
@@ -355,7 +369,7 @@ footer a{ color:var(--ink-dim); }
         <i class="vc tl"></i><i class="vc tr"></i><i class="vc bl"></i><i class="vc br"></i>
       </div>
     </div>
-    <p class="note"><a class="ny-link" id="ny-open" href="../video/vibeaudio-newyear.mp4">Watch the New Year film</a>, one minute with sound.</p>
+    <p class="note ny-only"><a class="ny-link ny-open" href="../video/vibeaudio-newyear.mp4">Watch the New Year film</a>, one minute with sound.</p>
   </div>
 </section>
 
@@ -587,7 +601,7 @@ footer a{ color:var(--ink-dim); }
   // The New Year film: nothing is downloaded until the link is clicked. Without
   // <dialog> the link simply opens the file.
   var ny = document.getElementById("ny-film"), nyVideo = ny.querySelector("video");
-  document.getElementById("ny-open").addEventListener("click", function(e){
+  document.querySelectorAll(".ny-open").forEach(function(a){ a.addEventListener("click", function(e){
     if (!ny.showModal || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     if (seen) seen.disconnect();
@@ -596,7 +610,7 @@ footer a{ color:var(--ink-dim); }
     ny.showModal();
     nyVideo.volume = level;
     nyVideo.play().catch(function(){});
-  });
+  }); });
   document.getElementById("ny-close").addEventListener("click", function(){ ny.close(); });
   ny.addEventListener("click", function(e){ if (e.target === ny) ny.close(); });
   ny.addEventListener("close", function(){ nyVideo.pause(); });
