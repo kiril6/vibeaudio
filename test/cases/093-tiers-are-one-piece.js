@@ -62,7 +62,8 @@ const { assert } = require("../setup");
       dubtechno: [require(path.join(synth, "dubtechno")).generateDubTechnoLoop, 16 * 60 / 118 + 0.12],
       shoegaze: [require(path.join(synth, "shoegaze")).generateShoegazeLoop, 8.0],
       gamelan: [require(path.join(synth, "gamelan")).generateGamelanLoop, 8.0],
-      musicbox: [require(path.join(synth, "musicbox")).generateMusicBoxLoop, 7.6]
+      musicbox: [require(path.join(synth, "musicbox")).generateMusicBoxLoop, 7.6],
+      newyear: [require(path.join(synth, "newyear")).generateNewYearLoop, 16 * 60 / 116 + 0.12]
     };
 
     function trace(generate, duration, tier, seed, bar) {

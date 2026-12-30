@@ -70,6 +70,7 @@
   --c-shoegaze:#ff9ad5;
   --c-gamelan:#e6b866;
   --c-musicbox:#ffc2e2;
+  --c-newyear:#cfe3ff;
 
   --display:"Audiowide", "Audiowide Fallback", sans-serif;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", monospace;
@@ -78,6 +79,7 @@
 
 *{ box-sizing:border-box; }
 body{
+  margin:0;
   background:var(--bg);
   color:var(--ink);
   font-family:var(--mono);
@@ -156,7 +158,9 @@ html{ scroll-behavior:smooth; }
 .topnav-gh svg{ width:18px; height:18px; fill:var(--ink-dim); transition:fill .15s; }
 .topnav-gh:hover svg{ fill:var(--cyan); }
 .topnav .btn{ padding:8px 16px; font-size:12px; flex:none; }
-@media (max-width:760px){ .topnav-links{ display:none; } }
+@media (max-width:860px){ .topnav-links{ display:none; } .topnav-logo{ margin-right:auto; } }
+@media (max-width:600px){ .topnav-inner{ gap:14px; } }
+@media (max-width:380px){ .topnav-gh{ display:none; } .topnav-logo{ font-size:13px; } }
 
 /* ---------- Hero ---------- */
 .hero{ padding-top:88px; padding-bottom:90px; border-bottom:1px solid var(--line); position:relative; overflow:hidden; }
@@ -286,6 +290,29 @@ html{ scroll-behavior:smooth; }
 .genre-group{ grid-column:1/-1; margin-top:14px; padding-top:18px; border-top:1px solid var(--line); }
 .genre-group h3{ font-size:15px; }
 .genre-group p{ font-size:12.5px; color:var(--ink-dim); margin-top:6px; max-width:62ch; }
+.genre-egg{ --accent:var(--c-newyear); display:flex; align-items:center; flex-wrap:wrap; gap:14px 18px; margin-top:16px; padding:18px 20px; border:1px dashed var(--line); border-radius:8px; transition:border-color .2s; }
+.genre-egg:hover{ border-color:var(--accent); }
+.genre-egg > div{ flex:1 1 170px; }
+.genre-egg code{ font-size:13px; color:var(--accent); }
+.genre-egg .ny-link{ padding:7px 13px; border:1px solid var(--line); border-radius:20px; font-size:13px; color:var(--ink); text-decoration:none; }
+.genre-egg .ny-link:hover, .genre-egg .ny-link:focus-visible{ border-color:var(--accent); color:var(--accent); }
+.ny-strip{ position:relative; z-index:31; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:8px 48px; min-height:60px; overflow:hidden; font-size:14px; text-align:center; color:#fff; background:linear-gradient(90deg,#14082b,#3a1150 50%,#101a44); border-bottom:1px solid var(--line); }
+.ny-strip[hidden]{ display:none; }
+.ny-strip canvas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.ny-strip span{ position:relative; text-shadow:0 0 8px #14082b,0 0 3px #14082b; }
+.ny-strip a{ display:inline-block; margin-left:24px; padding:7px 13px; border:1px solid #ffd98a; border-radius:20px; background:rgba(20,8,43,.6); color:#ffd98a; font-weight:700; text-decoration:none; text-shadow:none; white-space:nowrap; box-shadow:0 0 14px rgba(255,200,97,.35); transition:background .15s,color .15s,box-shadow .15s; }
+.ny-strip a:hover, .ny-strip a:focus-visible{ background:#ffd98a; color:#1a0b2b; box-shadow:0 0 20px rgba(255,200,97,.6); }
+.ny-strip button{ position:absolute; right:10px; top:50%; transform:translateY(-50%); width:36px; height:36px; padding:0; border-radius:50%; background:rgba(20,8,43,.6); border:1px solid rgba(255,255,255,.35); color:#fff; font-size:20px; line-height:1; cursor:pointer; transition:background .15s,color .15s,box-shadow .15s; }
+.ny-strip button::after{ content:""; position:absolute; inset:-5px; }
+.ny-strip button:hover, .ny-strip button:focus-visible{ background:#fff; color:#14082b; box-shadow:0 0 0 4px rgba(255,255,255,.25); }
+@media (max-width:480px){ .ny-strip{ font-size:12px; padding:8px 50px 8px 8px; } .ny-strip a{ margin-left:10px; padding:7px 9px; } .ny-strip button{ right:7px; } }
+.ny-link{ display:inline-block; padding:6px 0; }
+.ny-over .ny-only{ display:none !important; } /* newyear.js, from 15 February 2027 */
+.ny-film{ width:min(1100px,94vw); max-width:none; max-height:none; padding:0; border:1px solid var(--line); border-radius:14px; background:#0c0716; color:var(--ink); overflow:hidden; }
+.ny-film::backdrop{ background:rgba(4,2,9,.86); }
+.ny-film video{ display:block; width:100%; max-height:calc(94vh - 52px); aspect-ratio:16/9; background:#000; }
+.ny-bar{ display:flex; align-items:center; justify-content:space-between; padding:4px 4px 4px 16px; font-size:13px; color:var(--ink-dim); }
+.ny-bar button{ width:44px; height:44px; background:none; border:0; color:var(--ink); font-size:22px; line-height:1; cursor:pointer; }
 .genre-note{ font-size:11.5px; color:var(--ink-faint); margin-top:10px; font-style:italic; }
 
 /* ---------- Chimes ---------- */
@@ -340,7 +367,7 @@ a.chip:hover{ border-color:var(--chip); box-shadow:0 0 14px -2px var(--chip); }
   color:var(--ink-dim); text-decoration:none; border:1px solid var(--line); border-radius:5px; padding:7px 12px; transition:color .15s,border-color .15s,box-shadow .15s; }
 .star-btn:hover{ color:var(--amber); border-color:var(--amber); box-shadow:0 0 16px rgba(255,180,84,.35); }
 .star-btn svg{ width:16px; height:16px; fill:currentColor; }
-@media (max-width:520px){ .star-btn span{ display:none; } }
+@media (max-width:520px){ .star-btn{ display:none; } }
 .cta-band{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-top:44px;
   padding:22px 26px; border:1px solid rgba(255,46,151,.4); border-radius:8px; background:rgba(255,46,151,.05); }
 .cta-band p{ margin:0; color:var(--ink); font-family:var(--display); font-size:17px; }
@@ -464,6 +491,9 @@ footer a{ color:var(--ink-dim); }
 </head>
 <body>
 
+<div class="ny-strip" id="ny-strip" hidden><canvas aria-hidden="true"></canvas><span>Happy New Year 2027 <a class="ny-open" href="video/vibeaudio-newyear.mp4">▶ Watch the film</a></span><button type="button" aria-label="Hide this message">×</button></div>
+<script src="newyear.js"></script>
+
 <nav class="topnav">
   <div class="wrap topnav-inner">
     <a class="topnav-logo" href="#top"><svg class="logo-mark" viewBox="60 100 392 340" width="30" height="26" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#a855f7"/><stop offset=".55" stop-color="#ff2e97"/><stop offset="1" stop-color="#ffb454"/></linearGradient></defs><path d="M120 300V272a136 136 0 0 1 272 0V300" fill="none" stroke="url(#lg)" stroke-width="30" stroke-linecap="round"/><rect x="86" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><rect x="350" y="286" width="76" height="136" rx="32" fill="url(#lg)"/><g class="bars" fill="#00e5ff"><rect x="212" y="326" width="22" height="56" rx="11"/><rect x="245" y="296" width="22" height="116" rx="11"/><rect x="278" y="318" width="22" height="72" rx="11"/></g></svg> VIBE<em>AUDIO</em></a>
@@ -471,8 +501,6 @@ footer a{ color:var(--ink-dim); }
       <a href="#genres">Genres</a>
       <a href="#chimes">Chimes</a>
       <a href="light/">Light</a>
-      <a href="#get-started">Get Started</a>
-      <a id="nav-release" href="https://github.com/kiril6/vibeaudio/releases">Release notes</a>
     </div>
     <div class="vol-control" title="Adjust preview volume">
       <button class="vol-btn" id="vol-mute-btn" data-level="2" aria-label="Mute or unmute preview audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="w2" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="wx" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -593,6 +621,7 @@ footer a{ color:var(--ink-dim); }
   <h2 style="font-size:30px;">Fifteen genres, all synthesized.</h2>
   <p style="color:var(--ink-dim);max-width:56ch;margin-top:10px;">Click a genre to hear a full simulated turn — gentle intro, main groove, deep focus, then the success chime. Only one plays at a time.</p>
   <div class="genre-grid" id="genre-grid"></div>
+  <div class="genre-egg"><button class="genre-play" id="egg-play" aria-label="Play the New Year song">▶</button><div><div class="genre-name">🎆 New Year</div><div class="genre-vibe">Psst: one more. Auld Lang Syne, for the season.</div></div><code>vibe --genre newyear</code><a class="ny-link ny-open ny-only" href="video/vibeaudio-newyear.mp4">Watch the film</a></div>
   <div class="cta-band">
     <p>Heard one you like? It's one line.</p>
     <div class="code-copy"><code>npm i -g vibeaudio &amp;&amp; vibe --install-hooks</code><button class="copy-btn" data-copy="npm i -g vibeaudio && vibe --install-hooks" title="Copy">⧉</button></div>
@@ -816,6 +845,11 @@ footer a{ color:var(--ink-dim); }
   <p style="margin-top:16px;color:var(--ink-dim);">Every flag, every troubleshooting note, every hook dialect: <a href="https://github.com/kiril6/vibeaudio#readme">the full README</a>. The package lives on <a href="https://www.npmjs.com/package/vibeaudio">npm</a>.</p>
   <p style="margin-top:8px;color:var(--ink-dim);">Questions and ideas → <a href="https://github.com/kiril6/vibeaudio/discussions">Discussions</a>. Bugs → <a href="https://github.com/kiril6/vibeaudio/issues/new/choose">Issues</a>.</p>
 </section>
+
+<dialog class="ny-film" id="ny-film" aria-label="Happy New Year 2027, the film">
+  <div class="ny-bar"><span>Happy New Year 2027</span><button type="button" id="ny-close" aria-label="Close the film">×</button></div>
+  <video controls playsinline preload="none" src="video/vibeaudio-newyear.mp4" aria-label="Happy New Year 2027 from VibeAudio, a one-minute cartoon with sound"></video>
+</dialog>
 
 </main>
 
@@ -1057,6 +1091,26 @@ footer a{ color:var(--ink-dim); }
     btn.addEventListener("click", function(){ play("audio/"+g.id+"-session.m4a", btn, card, g.id); });
     grid.appendChild(card);
   });
+
+  var egg = document.getElementById("egg-play");
+  egg.addEventListener("click", function(){ play("audio/newyear-session.m4a", egg, null, null); });
+
+  // The New Year film: nothing is downloaded until the link is clicked. Without
+  // <dialog> the link simply opens the file.
+  var ny = document.getElementById("ny-film"), nyVideo = ny.querySelector("video");
+  document.querySelectorAll(".ny-open").forEach(function(a){ a.addEventListener("click", function(e){
+    if (!ny.showModal || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    stopAll();
+    document.querySelectorAll(".vframe video").forEach(function(v){ v.pause(); });
+    nyVideo.poster = "video/newyear-poster.jpg";
+    ny.showModal();
+    nyVideo.volume = audio.volume;
+    nyVideo.play().catch(function(){});
+  }); });
+  document.getElementById("ny-close").addEventListener("click", function(){ ny.close(); });
+  ny.addEventListener("click", function(e){ if (e.target === ny) ny.close(); });
+  ny.addEventListener("close", function(){ nyVideo.pause(); });
 
   // ---- Chime grid ----
   var cgrid = document.getElementById("chime-grid");
@@ -1317,7 +1371,6 @@ fetch("https://registry.npmjs.org/vibeaudio/latest")
     var rel = document.getElementById("release-link");
     rel.href = "https://github.com/kiril6/vibeaudio/releases/tag/v" + version;
     rel.textContent = "Release notes (v" + version + ")";
-    document.getElementById("nav-release").href = rel.href;
   })
   .catch(() => {});
 </script>

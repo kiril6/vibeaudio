@@ -15,10 +15,10 @@ const { assert } = require("../helpers");
   // pushing a speaker cone, so this ceiling says nothing about them.
   {
     console.log("\n\x1b[1m[90] Genres share one loudness ceiling\x1b[0m");
-    const { generateLoop, SHUFFLE_GENRES } = require("../../src/player");
+    const { generateLoop, SHUFFLE_GENRES, SEASONAL_GENRES } = require("../../src/player");
     const CEILING = 0.125;
 
-    for (const genre of SHUFFLE_GENRES) {
+    for (const genre of [...SHUFFLE_GENRES, ...SEASONAL_GENRES]) {
       let loudest = 0;
       let where = "";
       for (const seed of [1, 7, 42]) {

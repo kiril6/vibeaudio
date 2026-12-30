@@ -33,7 +33,7 @@ const { assert, TEST_DIR } = require("../helpers");
     // than given a number that would only ever be wrong.
     const { generateLoop } = require("../../src/player");
     const LIMITS = { synthwave: 0.08, electronic: 0.12, lofi: 0.06, jazz: 0.07, zen: 0.05, piano: 0.06,
-      house: 0.09, dubtechno: 0.16, shoegaze: 0.06, gamelan: 0.09, musicbox: 0.12 };
+      house: 0.09, dubtechno: 0.16, shoegaze: 0.06, gamelan: 0.09, musicbox: 0.12, newyear: 0.12 };
     for (const [genre, limit] of Object.entries(LIMITS)) {
       for (const tier of [1, 2, 3]) {
         const wav = generateLoop(genre, tier, 42);
