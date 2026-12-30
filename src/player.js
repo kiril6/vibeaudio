@@ -23,6 +23,7 @@ const { generateDubTechnoLoop, DUBTECHNO_SECONDS } = require("./synth/dubtechno"
 const { generateShoegazeLoop } = require("./synth/shoegaze");
 const { generateGamelanLoop } = require("./synth/gamelan");
 const { generateMusicBoxLoop } = require("./synth/musicbox");
+const { generateNewYearLoop, NEWYEAR_SECONDS } = require("./synth/newyear");
 const { generatePianoLoop } = require("./synth/piano");
 const { generateJazzLoop } = require("./synth/jazz");
 const { generateSuccessChime, generateFailureChime, generateAttentionChime, generateStuckChime, DEFAULT_CHIME_KEY, SUCCESS_CHIME_NOTES } = require("./synth/chime");
@@ -66,7 +67,7 @@ function synthFingerprint(dir = path.join(__dirname, "synth")) {
 }
 
 const CACHE_DIR = path.join(CACHE_ROOT, `v${pkg.version}-${synthFingerprint()}`);
-const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox"];
+const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "zen", "piano", "drone", "rain", "ocean", "house", "dubtechno", "shoegaze", "gamelan", "musicbox", "newyear"];
 
 /**
  * What `random` may land on. The non-melodic genres are deliberately excluded:
@@ -75,7 +76,10 @@ const AVAILABLE_GENRES = ["lofi", "synthwave", "8bit", "electronic", "jazz", "ze
  * audio rather than as variety, so each stays opt-in by name (or by alias).
  */
 const NON_MELODIC_GENRES = ["drone", "rain", "ocean"];
-const SHUFFLE_GENRES = AVAILABLE_GENRES.filter((g) => !NON_MELODIC_GENRES.includes(g));
+// A holiday song is only ever asked for by name: not rolled by `random`, not
+// offered by the menu, not reached by the mod's "next genre" button.
+const SEASONAL_GENRES = ["newyear"];
+const SHUFFLE_GENRES = AVAILABLE_GENRES.filter((g) => !NON_MELODIC_GENRES.includes(g) && !SEASONAL_GENRES.includes(g));
 
 // Next loop starts slightly before the current one ends, so the per-loop
 // boundary fades crossfade instead of leaving a process-spawn gap.
@@ -293,6 +297,8 @@ const GENRE_ALIASES = {
   dub: "dubtechno",
   "dub-techno": "dubtechno",
   "music-box": "musicbox",
+  "new-year": "newyear",
+  "auld-lang-syne": "newyear",
   sparse: "piano",
   satie: "piano",
   keys: "piano",
@@ -360,6 +366,8 @@ function generateLoop(genre, tier, seed, bar = 0) {
       return generateGamelanLoop(8.0, tier, seed, bar);
     case "musicbox":
       return generateMusicBoxLoop(7.6, tier, seed, bar);
+    case "newyear":
+      return generateNewYearLoop(NEWYEAR_SECONDS, tier, seed, bar);
     case "lofi":
     default:
       return generateLofiLoop(6.4, tier, seed, bar);
@@ -770,7 +778,8 @@ const GENRE_KEYS = {
   dubtechno: "D minor",
   shoegaze: "D major",
   gamelan: "D major",
-  musicbox: "C major"
+  musicbox: "C major",
+  newyear: "C major"
 };
 
 function chimeKeyFor(genre) {
@@ -1201,6 +1210,7 @@ module.exports = {
   LOOP_BARS,
   AVAILABLE_GENRES,
   SHUFFLE_GENRES,
+  SEASONAL_GENRES,
   synthFingerprint,
   setMuted,
   muteState,

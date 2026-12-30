@@ -592,7 +592,7 @@ plus where the time went by project and, for windows up to two weeks, by day. "Y
 
 ### The chime is in the music's key
 
-The success chime is the tonic chord of whatever key your genre sits in — C major for lofi, 8bit, jazz, piano and musicbox, D minor for synthwave, electronic and dubtechno, D major for zen, shoegaze and gamelan, A minor for drone and house — so it lands as the resolution of the piece rather than a bell over it. `rain`, `ocean` and `random` have no single key to match and keep the original C major chime.
+The success chime is the tonic chord of whatever key your genre sits in — C major for lofi, 8bit, jazz, piano, musicbox and newyear, D minor for synthwave, electronic and dubtechno, D major for zen, shoegaze and gamelan, A minor for drone and house — so it lands as the resolution of the piece rather than a bell over it. `rain`, `ocean` and `random` have no single key to match and keep the original C major chime.
 
 ### Your own chime: `vibe --success-chime`
 
@@ -832,7 +832,7 @@ VIBE_VOLUME = "25"
 Restart the app afterwards — this one is read from the environment the server was launched with, so unlike the saved default it can't change under a running client.
 
 #### Exposed MCP Tools:
-* `vibe_play`: Start procedural focus music (`genre`: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `random`; `volume`: `5-100`; `project_dir`: the workspace's absolute path, optional).
+* `vibe_play`: Start procedural focus music (`genre`: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `newyear`, `random`; `volume`: `5-100`; `project_dir`: the workspace's absolute path, optional).
 * `vibe_stop`: Stop music and play the completion chime (`outcome`: `success` or `failure`).
 * `vibe_status`: Return current playback state and active tier, and which project the arrangement comes from.
 
@@ -844,7 +844,7 @@ Playback stops automatically if the desktop client disconnects, and caps out aft
 
 ## 🎨 Music Genres
 
-VibeAudio includes **15 procedural sound styles** synthesized entirely in code:
+VibeAudio includes **15 procedural sound styles** and one for New Year, synthesized entirely in code:
 
 | Genre | Style | Vibe |
 | :--- | :--- | :--- |
@@ -863,7 +863,8 @@ VibeAudio includes **15 procedural sound styles** synthesized entirely in code:
 | `shoegaze` | 🌀 **Shoegaze Pads** | Slow detuned washes with a melody swelling in, no drums |
 | `gamelan` | 🔔 **Gamelan** | Interlocking bronze metallophones on a five-note scale |
 | `musicbox` | 🎠 **Music Box** | High, unhurried tines |
-| `random` | 🎲 **Shuffle Mode** | Picks a surprise genre for the run — **never `drone`, `rain` or `ocean`** |
+| `newyear` | 🎆 **New Year** *(seasonal)* | "Auld Lang Syne" on a music box, with a soft beat as the turn runs on |
+| `random` | 🎲 **Shuffle Mode** | Picks a surprise genre for the run — **never `drone`, `rain`, `ocean` or `newyear`** |
 
 <details>
 <summary><b>Genre aliases</b> — you can ask for a genre the way you'd say it (<code>chill</code>, <code>retrowave</code>, <code>bossa</code>, <code>ambient</code>…)</summary>
@@ -883,6 +884,7 @@ VibeAudio includes **15 procedural sound styles** synthesized entirely in code:
 | `house` | `deep-house` |
 | `dubtechno` | `dub`, `dub-techno` |
 | `musicbox` | `music-box` |
+| `newyear` | `new-year`, `auld-lang-syne` |
 
 Matching is case-insensitive, so `BOSSA` works too.
 
@@ -892,7 +894,9 @@ Matching is case-insensitive, so `BOSSA` works too.
 >
 > **`piano` is the gentler version of that idea.** It still plays notes — two in eight seconds at tier 1 — but they're single struck tones with silence between them and nothing running underneath. Higher tiers fill the gaps rather than adding a groove. Try it before `drone` if you want *something* there.
 >
-> For the same reason **`random` never picks `drone`, `rain` or `ocean`**. Shuffle is for a surprise *mood*, and drone isn't one — landing on a bare hum when you asked for variety reads as broken audio, not as range. Ask for it by name (or `noise` / `focus`) when you want it.
+> **`newyear` is seasonal.** Only its name starts it: the menu does not offer it and `random` never picks it. `vibe --genre newyear` saves it as your default like any genre, so go back with `vibe --genre lofi`, or whichever you had.
+>
+> **`random` never picks `drone`, `rain` or `ocean` either**. Shuffle is for a surprise *mood*, and drone isn't one — landing on a bare hum when you asked for variety reads as broken audio, not as range. Ask for it by name (or `noise` / `focus`) when you want it.
 
 ### Usage Examples:
 ```bash
@@ -911,7 +915,7 @@ vibe --genre jazz --volume 25
 Saved to `~/.vibeaudio/config.json` and read by all three ways of running VibeAudio — wrapper, agent hooks, MCP. It applies on your next prompt.
 
 ```bash
-vibe --genre jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, random
+vibe --genre jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, newyear, random
 vibe --volume 25           # or --whisper / --quiet / --loud
 vibe --chime-volume 70
 vibe --status              # what's saved, and what's overriding it
@@ -936,7 +940,7 @@ The full order, highest first: **a flag** → **an environment variable** → **
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
-| `-g, --genre <name>` | Music style: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `random`. With no command after it, saves your default | `lofi` |
+| `-g, --genre <name>` | Music style: `lofi`, `synthwave`, `8bit`, `electronic`, `jazz`, `zen`, `piano`, `drone`, `rain`, `ocean`, `house`, `dubtechno`, `shoegaze`, `gamelan`, `musicbox`, `newyear`, `random`. With no command after it, saves your default | `lofi` |
 | `-v, --volume <5-100>` | Set playback volume. With no command after it, saves your default | `40` |
 | `-cv, --chime-volume <5-100>` | Set independent completion chime volume | `volume × 1.1`, kept within 35–65 |
 | `--grace <ms>` | Silence window before music starts | `1500` |
@@ -985,7 +989,7 @@ The full order, highest first: **a flag** → **an environment variable** → **
 **Defaults live in `~/.vibeaudio/config.json` now** — `vibe --genre jazz` is the short way to set one. These override it for a single shell, which is what you want for one terminal that should sound different, or for a machine you don't want writing config at all:
 
 ```bash
-export VIBE_GENRE=jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, random
+export VIBE_GENRE=jazz          # lofi, synthwave, 8bit, electronic, jazz, zen, piano, drone, rain, ocean, house, dubtechno, shoegaze, gamelan, musicbox, newyear, random
 export VIBE_VOLUME=25           # Background music at 25%
 export VIBE_CHIME_VOLUME=70     # Crisp completion chime at 70%
 export VIBE_GRACE_MS=3000       # Wait 3s of thinking before any music

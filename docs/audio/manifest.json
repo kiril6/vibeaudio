@@ -103,5 +103,12 @@
     "tier3StartMs": 44880,
     "chimeStartMs": 67440,
     "totalMs": 69040
+  },
+  "newyear": {
+    "tier1StartMs": 0,
+    "tier2StartMs": 24828,
+    "tier3StartMs": 49655,
+    "chimeStartMs": 74603,
+    "totalMs": 76203
   }
 }

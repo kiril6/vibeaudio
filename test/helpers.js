@@ -64,7 +64,8 @@ const tieredGenerators = {
   dubtechno: require("../src/synth/dubtechno").generateDubTechnoLoop,
   shoegaze: require("../src/synth/shoegaze").generateShoegazeLoop,
   gamelan: require("../src/synth/gamelan").generateGamelanLoop,
-  musicbox: require("../src/synth/musicbox").generateMusicBoxLoop
+  musicbox: require("../src/synth/musicbox").generateMusicBoxLoop,
+  newyear: require("../src/synth/newyear").generateNewYearLoop
 };
 const { resolveGenre, isKnownGenre, AVAILABLE_GENRES, CACHE_DIR } = require("../src/player");
 const fs = require("fs");
