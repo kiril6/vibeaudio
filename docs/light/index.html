@@ -237,6 +237,12 @@ kbd{ background:var(--bg-raised); border:1px solid var(--line); border-radius:3p
 .vframe.playing .vplay{ opacity:0; pointer-events:none; visibility:hidden; transition:opacity .35s, visibility 0s .35s; } .vframe.playing .vc{ opacity:0; }
 @media (max-width:600px){ .vplay-btn{ width:76px; height:76px; } .vplay-btn svg{ width:28px; height:28px; } .vplay-ring{ width:76px; height:76px; margin:-38px 0 0 -38px; } .vframe-bar em{ margin:0 auto; font-size:11px; } .vframe-bar .vt{ display:none; } }
 
+.ny-link{ display:inline-block; padding:6px 0; }
+.ny-film{ width:min(1100px,94vw); max-width:none; max-height:none; padding:0; border:1px solid var(--line); border-radius:14px; background:#0c0716; color:var(--ink); overflow:hidden; }
+.ny-film::backdrop{ background:rgba(4,2,9,.86); }
+.ny-film video{ display:block; width:100%; max-height:calc(94vh - 52px); aspect-ratio:16/9; background:#000; }
+.ny-bar{ display:flex; align-items:center; justify-content:space-between; padding:4px 4px 4px 16px; font-size:13px; color:var(--ink-dim); }
+.ny-bar button{ width:44px; height:44px; background:none; border:0; color:var(--ink); font-size:22px; line-height:1; cursor:pointer; }
 footer{ border-top:1px solid var(--line); padding:40px 0 64px; color:var(--ink-faint); font-size:13px; }
 footer .wrap{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px; }
 footer a{ color:var(--ink-dim); }
@@ -349,6 +355,7 @@ footer a{ color:var(--ink-dim); }
         <i class="vc tl"></i><i class="vc tr"></i><i class="vc bl"></i><i class="vc br"></i>
       </div>
     </div>
+    <p class="note"><a class="ny-link" id="ny-open" href="../video/vibeaudio-newyear.mp4">Watch the New Year film</a>, one minute with sound.</p>
   </div>
 </section>
 
@@ -437,6 +444,11 @@ footer a{ color:var(--ink-dim); }
   </div>
 </section>
 </main>
+
+<dialog class="ny-film" id="ny-film" aria-label="Happy New Year 2027, the film">
+  <div class="ny-bar"><span>Happy New Year 2027</span><button type="button" id="ny-close" aria-label="Close the film">×</button></div>
+  <video controls playsinline preload="none" src="../video/vibeaudio-newyear.mp4" aria-label="Happy New Year 2027 from VibeAudio, a one-minute cartoon with sound"></video>
+</dialog>
 
 <footer>
   <div class="wrap">
@@ -572,6 +584,23 @@ footer a{ color:var(--ink-dim); }
   film.addEventListener("play", function(){ quiet(); logo.classList.add("live"); });
   film.addEventListener("pause", function(){ if (!(sound && timer)) logo.classList.remove("live"); });
   film.addEventListener("ended", function(){ film.controls = false; frame.classList.remove("playing"); film.load(); }); // load() brings the poster back
+  // The New Year film: nothing is downloaded until the link is clicked. Without
+  // <dialog> the link simply opens the file.
+  var ny = document.getElementById("ny-film"), nyVideo = ny.querySelector("video");
+  document.getElementById("ny-open").addEventListener("click", function(e){
+    if (!ny.showModal || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (seen) seen.disconnect();
+    quiet(); film.pause();
+    nyVideo.poster = "../video/newyear-poster.jpg";
+    ny.showModal();
+    nyVideo.volume = level;
+    nyVideo.play().catch(function(){});
+  });
+  document.getElementById("ny-close").addEventListener("click", function(){ ny.close(); });
+  ny.addEventListener("click", function(e){ if (e.target === ny) ny.close(); });
+  ny.addEventListener("close", function(){ nyVideo.pause(); });
+
   play.hidden = document.getElementById("keys").hidden = false;
   play.addEventListener("click", function(){
     if (seen) seen.disconnect();
